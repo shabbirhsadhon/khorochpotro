@@ -121,7 +121,7 @@
         --shadow-lg: 0 6px 16px rgba(7, 87, 62, .28), 0 18px 40px rgba(7, 87, 62, .22);
         --radius: 16px;
         --radius-sm: 10px;
-        --cat-1: #0b6e4f; --cat-2: #2563eb; --cat-3: #d97706; --cat-4: #b3261e;
+        --cat-1: #0b6e4f; --cat-2: #2563eb; --cat-3: #d97706; --cat-4: #92400e;
         --cat-5: #7c3aed; --cat-6: #0891b2; --cat-7: #db2777; --cat-8: #65a30d; --cat-9: #64748b;
       }
       @media (prefers-color-scheme: dark) {
@@ -723,12 +723,15 @@
          তার গ্রিড-সারির বাইরে বেরিয়ে যেত, আর এন্ট্রি-তালিকায়
          (periodModalEntries) সারিগুলোর মাঝে কোনো ফাঁক না থাকায়
          নিচের সারির হাইলাইট ওপরের সারির বারের ওপর উঠে যেত। */
-      .legend-row { display: grid; grid-template-columns: 12px 1fr auto; gap: 5px 9px; align-items: center; font-size: 14.5px; padding: 6px 8px; }
-      .legend-row .sw { width: 12px; height: 12px; border-radius: 4px; }
-      .legend-row .l-name { font-weight: 500; }
-      .legend-row .l-name .l-pct { color: var(--ink-3); font-size: 13px; }
-      .legend-row .l-val { font-weight: 700; }
-      .legend-bar { grid-column: 2 / 4; height: 6px; background: var(--surface-2); border-radius: 10px; overflow: hidden; }
+      /* v103: লেজেন্ড সারি — ১ম লাইনে রঙের ডট + আইকন + ক্যাটাগরির নাম
+         (পুরো নাম এক লাইনে, কখনো মাঝখানে ভাঙে না); ২য় লাইনে বামে
+         শতাংশ, ডানে টাকার অঙ্ক; ৩য় লাইনে প্রগতি বার। */
+      .legend-row { display: grid; grid-template-columns: 12px 1fr auto; gap: 3px 9px; align-items: center; font-size: 14.5px; padding: 6px 8px; }
+      .legend-row .sw { width: 12px; height: 12px; border-radius: 4px; grid-row: 1; grid-column: 1; }
+      .legend-row .l-name { font-weight: 500; grid-row: 1; grid-column: 2 / 4; white-space: nowrap; overflow-wrap: normal; word-break: keep-all; }
+      .legend-row .l-pct { grid-row: 2; grid-column: 2; color: var(--ink-3); font-size: 13px; }
+      .legend-row .l-val { font-weight: 700; grid-row: 2; grid-column: 3; }
+      .legend-bar { grid-row: 3; grid-column: 2 / 4; height: 6px; margin-top: 2px; background: var(--surface-2); border-radius: 10px; overflow: hidden; }
       .legend-bar > div { height: 100%; border-radius: 10px; }
       /* ক্যাটাগরি সারিগুলো এন্ট্রি-তালিকায় (গ্রিড নয়) বসে — সেখানে
          সারির পর সারি ফাঁক ছাড়াই বসত, তাই প্রতিটি সারির নিজের
@@ -1085,6 +1088,18 @@
       .donut-box.mini .dc-val { font-size: 14px; line-height: 1.25; }
       @media (max-width: 420px) {
         .donut-box.mini { width: 92px; height: 92px; }
+      }
+      /* v103: সরু ফোনে (≤420px) লেজেন্ডের নাম এক লাইনে ধরাতে —
+         মোডালের প্যাডিং আর ডোনাট-লেজেন্ডের ফাঁক একটু কম, ডোনাট
+         একটু ছোট, লেজেন্ডের ফন্ট আর আইকন একটু ছোট। ৩২০px-এও
+         সবচেয়ে লম্বা নাম ("ফ্যামিলি থেকে প্রাপ্ত") এক লাইনে ধরে। */
+      @media (max-width: 420px) {
+        .modal-card { padding: 16px; }
+        .modal-chart { gap: 10px; }
+        .donut-box.mini { width: 84px; height: 84px; }
+        .legend-row { font-size: 13.5px; }
+        .legend-row .l-ico { width: 13px; height: 13px; }
+        .legend-row .l-ico svg { width: 13px; height: 13px; }
       }
       /* মাঝের লেখা এক লাইনে থাকে — ফিক্সড সাইজের হিসাবটা সবচেয়ে
          লম্বা সম্ভাব্য লেখা ধরে করা, মোড়ক খেলে সেই হিসাব ভেঙে যেত */
@@ -1996,7 +2011,11 @@
     var EXPENSE_CATS = ['খাবার', 'বাজার-সদাই', 'যাতায়াত', 'বিল ও ভাড়া', 'স্বাস্থ্য', 'শিক্ষা', 'কেনাকাটা', 'বিনোদন', 'অন্যান্য'];
     var INCOME_CATS = ['ফ্যামিলি থেকে প্রাপ্ত', 'টিউশন', 'ফ্রিল্যান্স', 'ক্রিপ্টো / P2P', 'উপহার', 'ধার', 'অন্যান্য'];
     var ALL_CATS = EXPENSE_CATS.concat(INCOME_CATS.filter(function (c) { return EXPENSE_CATS.indexOf(c) === -1; }));
-    var CAT_COLORS = ['#0b6e4f', '#2563eb', '#d97706', '#b3261e', '#7c3aed', '#0891b2', '#db2777', '#65a30d', '#64748b', '#0d9488', '#9333ea', '#ea580c', '#4f46e5', '#be185d'];
+    /* v103: ক্যাটাগরির রঙ — বিল ও ভাড়া লাল (#b3261e) থেকে বাদামি
+       (#92400e), যাতে গোলাপি কেনাকাটার (#db2777) সাথে আর মিলে না
+       যায়; ১৫তম রঙ (#facc15, উজ্জ্বল হলুদ) ধার-এর জন্য — আগে
+       ধার modulo-তে ঘুরে খাবারের সবুজটাই পেত (একদম এক রঙ)। */
+    var CAT_COLORS = ['#0b6e4f', '#2563eb', '#d97706', '#92400e', '#7c3aed', '#0891b2', '#db2777', '#65a30d', '#64748b', '#0d9488', '#9333ea', '#ea580c', '#4f46e5', '#be185d', '#facc15'];
     function catColor(cat) {
       var i = ALL_CATS.indexOf(cat);
       return CAT_COLORS[(i < 0 ? ALL_CATS.length : i) % CAT_COLORS.length];
@@ -2018,6 +2037,9 @@
       'ফ্রিল্যান্স': '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
       'ক্রিপ্টো / P2P': '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>',
       'উপহার': '<path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>',
+      /* v103: ধার-এর আইকন ছিল না (catIcon('ধার') ফাঁকা ফিরত) —
+         ধার মানে টাকা দেওয়া-নেওয়া, তাই দুই দিকের তিরের আইকন। */
+      'ধার': '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
       'অন্যান্য': '<circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/>'
     };
     function catIcon(cat) {
@@ -4087,7 +4109,7 @@
         var pct = (r.val / total) * 100;
         var pctTxt = fmtNum.format(Math.round(pct * 10) / 10);
         html += '<div class="legend-row" data-hl-type="' + type + '" data-hl-cat="' + escapeHtml(r.cat) + '"><span class="sw" style="background:' + color + '"></span>' +
-          '<span class="l-name"><span class="l-ico" style="color:' + color + '">' + catIcon(r.cat) + '</span>' + escapeHtml(r.cat) + ' <span class="l-pct">(' + pctTxt + '%)</span></span>' +
+          '<span class="l-name"><span class="l-ico" style="color:' + color + '">' + catIcon(r.cat) + '</span>' + escapeHtml(r.cat) + '</span><span class="l-pct">(' + pctTxt + '%)</span>' +
           '<span class="l-val">' + fmtMoney(r.val) + '</span>' +
           '<span class="legend-bar"><div style="width:' + pct.toFixed(1) + '%;background:' + color + '"></div></span></div>';
       });
@@ -4182,7 +4204,7 @@
             var pct = (s.val / totalAll) * 100;
             var pctTxt = fmtNum.format(Math.round(pct * 10) / 10);
             mhtml += '<div class="legend-row" data-hl-type="' + s.type + '"><span class="sw" style="background:' + s.color + '"></span>' +
-              '<span class="l-name"><span class="l-ico" style="color:' + s.color + '">' + (s.type === 'income' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10"/><path d="M17 8v9H8"/></svg>') + '</span>' + s.label + ' <span class="l-pct">(' + pctTxt + '%)</span></span>' +
+              '<span class="l-name"><span class="l-ico" style="color:' + s.color + '">' + (s.type === 'income' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10"/><path d="M17 8v9H8"/></svg>') + '</span>' + s.label + '</span><span class="l-pct">(' + pctTxt + '%)</span>' +
               '<span class="l-val">' + fmtMoney(s.val) + '</span>' +
               '<span class="legend-bar"><div style="width:' + pct.toFixed(1) + '%;background:' + s.color + '"></div></span></div>';
           });
@@ -4211,7 +4233,7 @@
           var pct = (r.val / totalExp) * 100;
           var pctTxt = fmtNum.format(Math.round(pct * 10) / 10);
           html += '<div class="legend-row" data-hl-cat="' + escapeHtml(r.cat) + '"><span class="sw" style="background:' + catColor(r.cat) + '"></span>' +
-            '<span class="l-name"><span class="l-ico" style="color:' + catColor(r.cat) + '">' + catIcon(r.cat) + '</span>' + escapeHtml(r.cat) + ' <span class="l-pct">(' + pctTxt + '%)</span></span>' +
+            '<span class="l-name"><span class="l-ico" style="color:' + catColor(r.cat) + '">' + catIcon(r.cat) + '</span>' + escapeHtml(r.cat) + '</span><span class="l-pct">(' + pctTxt + '%)</span>' +
             '<span class="l-val">' + fmtMoney(r.val) + '</span>' +
             '<span class="legend-bar"><div style="width:' + pct.toFixed(1) + '%;background:' + catColor(r.cat) + '"></div></span></div>';
         });
