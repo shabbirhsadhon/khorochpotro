@@ -1546,7 +1546,7 @@
           <div class="bf-flip-inner">
         <div class="balance-card bf-face">
           <div>
-            <div class="lbl"><svg class="lbl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>মোট ব্যালান্স (সব সময়ের)</div>
+            <div class="lbl"><svg class="lbl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>মোট ব্যালান্স</div>
             <div class="big" id="balanceVal">৳ ০</div>
           </div>
           <div class="balance-side">
@@ -1680,7 +1680,7 @@
                   <option value="all">সব সময়</option>
                   <option value="today">আজ</option>
                   <option value="week">এই সপ্তাহ</option>
-                  <option value="month">নির্বাচিত মাস</option>
+                  <option value="month" selected>নির্বাচিত মাস</option>
                 </select>
                 <button class="daily-btn" id="dailyBtn" type="button">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg>
@@ -2048,7 +2048,7 @@
       avgExclude: [],         // গড় দৈনিক খরচ থেকে বাদ দেওয়া খরচের ক্যাটাগরি (v79)
       avgExcludeDays: [],     // গড় দৈনিক খরচ থেকে বাদ দেওয়া দিন (v84) — মাসের দিনের নম্বর
       showEntryTime: false,   // হিস্টোরিতে এন্ট্রির সময় দেখানো হবে কিনা (v93) — প্রথমবার বন্ধ (ব্লক)
-      filter: { q: '', period: 'all', type: 'all', cat: 'all' },
+      filter: { q: '', period: 'month', type: 'all', cat: 'all' },  // v102: হিস্টোরি ডিফল্টে নির্বাচিত মাস
       loans: [],              // ধার দেনা (v95) — {id, type, person, amountPoisha, date, note, payments, forgiven, clearedAt, createdAt}
       nextLoanId: 1,
       lendFormType: 'lent',
@@ -3573,20 +3573,21 @@
        ============================================================ */
     function renderSummary() {
       var all = state.entries;
-      // v101: Balance Forward এন্ট্রি (bf) সব সময়ের মোটে ধরা হয় না —
-      // ওটা আগের মাসের টাকাই, নতুন টাকা নয়; ধরলে ব্যালান্স দুবার
-      // গোনা হতো। আজ/সপ্তাহ/মাসের হিসাবে bf এন্ট্রি আগের মতোই ধরা হয়।
-      var allNoBf = filterBy(all, function (e) { return !e.bf; });
-      var inc = sumEntries(allNoBf, 'income'), exp = sumEntries(allNoBf, 'expense');
-      var balTxt = fmtMoney(inc - exp);
+      // v102: ব্যালান্স কার্ড এখন মাসভিত্তিক — বেছে নেওয়া মাসের
+      // জমা (ফরওয়ার্ড এন্ট্রি bf সহ — ওটা নতুন মাসের জমা) − খরচ।
+      // আগের মাসগুলোর মোট আর দেখানো হয় না; মাস বদলালে কার্ডও বদলায়।
+      var ym = state.selectedMonth;
+      var monthList = filterBy(all, function (e) { return monthOf(e.date) === ym; });
+      var mInc = sumEntries(monthList, 'income'), mExp = sumEntries(monthList, 'expense');
+      var balTxt = fmtMoney(mInc - mExp);
       if (els.balanceVal.textContent !== balTxt) {
         els.balanceVal.textContent = balTxt;
         els.balanceVal.classList.remove('flash');
         void els.balanceVal.offsetWidth;
         els.balanceVal.classList.add('flash');
       }
-      els.totalIncomeVal.textContent = fmtMoney(inc);
-      els.totalExpenseVal.textContent = fmtMoney(exp);
+      els.totalIncomeVal.textContent = fmtMoney(mInc);
+      els.totalExpenseVal.textContent = fmtMoney(mExp);
 
       var t = todayStr();
       var todayList = filterBy(all, function (e) { return e.date === t; });
@@ -3598,20 +3599,20 @@
       els.weekExpenseVal.textContent = fmtMoney(sumEntries(weekList, 'expense'));
       els.weekIncomeLine.textContent = 'এই সপ্তাহের জমা ' + fmtMoney(sumEntries(weekList, 'income'));
 
-      var ym = state.selectedMonth;
-      var monthList = filterBy(all, function (e) { return monthOf(e.date) === ym; });
-      var mExp = sumEntries(monthList, 'expense'), mInc = sumEntries(monthList, 'income');
       els.monthExpenseLbl.textContent = monthLabel(ym) + ' — খরচ';
       els.monthExpenseVal.textContent = fmtMoney(mExp);
       els.monthIncomeLine.textContent = 'মাসের জমা ' + fmtMoney(mInc);
-      // v91: এই বাক্সে পুরনো গড় আর দেখানো হয় না — এখন মোট ব্যালান্স ÷
+      // v91: এই বাক্সে পুরনো গড় আর দেখানো হয় না — এখন মাসের ব্যালান্স ÷
       // বর্তমান মাসের বাকি দিন (দিনে সর্বোচ্চ কত খরচ করা যায়)।
-      // ভিত্তি সবসময় মোট ব্যালান্স (সব এন্ট্রির জমা − খরচ); বাজেট এখানে
-      // ব্যবহার হয় না। বাদ-দেওয়া ক্যাটাগরি/দিনের অঙ্ক শুধু পিডিএফের
-      // গড়ে আর বাদ-প্যানেলের কোডে আগের মতোই আছে — এই বাক্সে নয়।
+      // ভিত্তি বর্তমান মাসের ব্যালান্স (ওই মাসের জমা, ফরওয়ার্ড এন্ট্রি bf
+      // সহ, − খরচ); বাজেট এখানে ব্যবহার হয় না। বর্তমান মাস দেখলে এই
+      // অঙ্ক ব্যালান্স কার্ডের অঙ্কের সাথেই মেলে। বাদ-দেওয়া ক্যাটাগরি/
+      // দিনের অঙ্ক শুধু পিডিএফের গড়ে আর বাদ-প্যানেলের কোডে আগের মতোই
+      // আছে — এই বাক্সে নয়।
       var curYm = currentMonth();
       var daysLeft = daysInMonth(curYm) - new Date().getDate();
-      var bal = inc - exp;
+      var curList = filterBy(all, function (e) { return monthOf(e.date) === curYm; });
+      var bal = sumEntries(curList, 'income') - sumEntries(curList, 'expense');
       var maxDaily = (daysLeft > 0 && bal > 0) ? Math.round(bal / daysLeft) : 0;
       els.avgDailyVal.textContent = fmtMoney(maxDaily);
       els.avgDailySub.textContent = daysLeft > 0
@@ -3629,8 +3630,8 @@
        খুললে ওই মাসে আর দেখায় না।
        হিসাবের নিয়ম: ফরওয়ার্ডের টাকা নতুন টাকা নয় — আগের মাসের
        টাকাই। তাই ফরওয়ার্ড এন্ট্রি (bf) আজ/সপ্তাহ/মাসের হিসাবে
-       ধরা হয়, কিন্তু সব সময়ের মোট ব্যালান্সে ধরা হয় না —
-       নইলে টাকাটা দুবার গোনা হতো (renderSummary-তে বাদ)।
+       ধরা হয় (v102: ব্যালান্স কার্ড এখন মাসভিত্তিক, তাই নতুন
+       মাসের কার্ডে bf-টাই ওই মাসের জমা হিসেবে দেখায়)।
        ============================================================ */
     var BF_DECISION_PREFIX = 'khorochpotro_bf_';
     var BF_MONTH_GENITIVE = ['জানুয়ারির', 'ফেব্রুয়ারির', 'মার্চের', 'এপ্রিলের', 'মে মাসের', 'জুনের', 'জুলাইয়ের', 'আগস্টের', 'সেপ্টেম্বরের', 'অক্টোবরের', 'নভেম্বরের', 'ডিসেম্বরের'];
