@@ -311,6 +311,32 @@
       .stat .s-lbl .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
       .stat .s-val { font-size: clamp(20px, 3.4vw, 26px); font-weight: 700; margin-top: 3px; }
       .stat .s-sub { font-size: 13px; color: var(--ink-3); }
+      /* v104: সপ্তাহের কার্ডের দ্বিতীয় লাইন ৫ সেকেন্ড পর পর ঘোরে —
+         "এই সপ্তাহের জমা" ↔ "এই সপ্তাহের বাকি দিন"। কনটেইনারের
+         উচ্চতা নির্দিষ্ট (এক লাইন = 1.55em), তাই লাইন বদলালেও
+         কার্ডের বাকি কিছু (বড় অঙ্ক, নিচের লিংক) একটুও নড়ে না।
+         দুটো লাইন একই জায়গায় স্তরে স্তরে বসে থাকে; ঘূর্ণনে
+         পুরনো লাইনটা উপরে উঠে ঝাপসা হয়ে মিলিয়ে যায় আর নতুন
+         লাইনটা নিচ থেকে উঠে আসে — একই মুহূর্তে, একটানা গতিতে।
+         ঢোকা ~০.৫৫ সেকেন্ড, বেরোনো ~০.৪ সেকেন্ড, দুটোতেই
+         cubic-bezier(.22,1,.36,1) — নরম ল্যান্ডিং। বাংলা
+         যুক্তাক্ষর ভাঙে বলে অক্ষরে অক্ষরে ভাগ করা হয় না — পুরো
+         লাইন একসাথে অ্যানিমেট হয় (শুধু transform, opacity,
+         filter — GPU-বান্ধব)। */
+      .stat .week-rot { position: relative; height: 1.55em; overflow: hidden; white-space: nowrap; }
+      .stat .week-rot .wr-txt {
+        display: block; position: absolute; top: 0; left: 0; width: 100%;
+        will-change: transform, opacity;
+        opacity: 0; transform: translateY(12px) scale(.97); filter: blur(4px);
+        transition: opacity .55s cubic-bezier(.22,1,.36,1), transform .55s cubic-bezier(.22,1,.36,1), filter .55s cubic-bezier(.22,1,.36,1);
+      }
+      .stat .week-rot .wr-txt.wr-on { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+      .stat .week-rot .wr-txt.wr-out {
+        opacity: 0; transform: translateY(-10px) scale(.98); filter: blur(3px);
+        transition: opacity .4s cubic-bezier(.22,1,.36,1), transform .4s cubic-bezier(.22,1,.36,1), filter .4s cubic-bezier(.22,1,.36,1);
+      }
+      .stat .week-rot .wr-txt.wr-instant { transition: none !important; }
+      @media (prefers-reduced-motion: reduce) { .stat .week-rot .wr-txt { transition: none; } }
       .stat-btn {
         font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer;
         -webkit-tap-highlight-color: transparent;
@@ -1594,7 +1620,7 @@
         <button class="card stat stat-btn" type="button" id="statWeek" aria-haspopup="dialog">
           <span class="s-lbl"><span class="s-ico" style="color:var(--cat-2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="7" y1="14" x2="17" y2="14"/><line x1="7" y1="17.5" x2="13" y2="17.5"/></svg></span>এই সপ্তাহের খরচ</span>
           <span class="s-val" id="weekExpenseVal" style="display:block">৳ ০</span>
-          <span class="s-sub" id="weekIncomeLine" style="display:block">এই সপ্তাহের জমা ৳ ০</span>
+          <span class="s-sub week-rot" id="weekIncomeLine" style="display:block"><span class="wr-txt wr-on" id="weekIncomeTxt">এই সপ্তাহের জমা ৳ ০</span><span class="wr-txt" id="weekIncomeTxt2" aria-hidden="true"></span></span>
           <span class="s-more">ক্যাটাগরি অনুযায়ী দেখুন ›</span>
         </button>
         <button class="card stat stat-btn" type="button" id="statMonth" aria-haspopup="dialog">
@@ -2219,6 +2245,62 @@
       var end = new Date(start); end.setDate(start.getDate() + 6);
       return { start: dateStr(start), end: dateStr(end) };
     }
+    /* ---------- সপ্তাহের কার্ডের ঘূর্ণায়মান দ্বিতীয় লাইন (v104) ----------
+       "এই সপ্তাহের জমা ৳ X" ↔ "এই সপ্তাহের বাকি N দিন" — একই জায়গায়,
+       ৫ সেকেন্ড পর পর, ফেড + স্লাইড অ্যানিমেশনে। শুক্রবারে (বাকি ০ দিন)
+       "আজ সপ্তাহের শেষ দিন" (গড় দৈনিক খরচের বাক্সের শেষ দিনের মতোই)।
+       ফেজ আর টাইমার মডিউল-স্তরে থাকে, তাই renderSummary()/renderAll()
+       বার বার চললেও টাইমার দুবার বসে না, দেখানো লাইনটাও হঠাৎ বদলে
+       যায় না; জমার অঙ্ক বদলালে দেখা গেলে সাথে সাথে, না দেখা গেলে
+       পরের ঘূর্ণনে নতুন অঙ্ক আসে। */
+    var weekRotPhase = 0; // 0 = জমা, 1 = বাকি দিন
+    var weekRotTimer = null;
+    var weekIncomePoisha = 0; // renderSummary-তে সপ্তাহের জমা (পয়সা)
+    function weekDaysLeft() {
+      // সপ্তাহ শনি–শুক্র (v96): আজকের পর শুক্রবার পর্যন্ত কত দিন বাকি
+      return (5 - new Date().getDay() + 7) % 7;
+    }
+    function weekRotDaysText() {
+      var n = weekDaysLeft();
+      return n > 0 ? 'এই সপ্তাহের বাকি ' + bnInt(n) + ' দিন' : 'আজ সপ্তাহের শেষ দিন';
+    }
+    function weekRotText(phase) {
+      return phase === 0 ? 'এই সপ্তাহের জমা ' + fmtMoney(weekIncomePoisha) : weekRotDaysText();
+    }
+    var weekRotActive = 0; // 0 = weekIncomeTxt দেখা যাচ্ছে, 1 = weekIncomeTxt2
+    function weekRotSwap() {
+      var outEl = weekRotActive === 0 ? els.weekIncomeTxt : els.weekIncomeTxt2;
+      var inEl = weekRotActive === 0 ? els.weekIncomeTxt2 : els.weekIncomeTxt;
+      if (!outEl || !inEl) return;
+      // নতুন লেখাটা ঘূর্ণনের মুহূর্তেই নেওয়া হয়, তাই এন্ট্রি বদলালেও
+      // পুরনো অঙ্ক দেখায় না। লেখাটা লুকানো লাইনে বসে, তারপর দুটো
+      // লাইন একই ফ্রেমে অ্যানিমেট হয় — পুরনোটা উপরে উঠে ঝাপসা হয়ে
+      // মিলিয়ে যায়, নতুনটা নিচ থেকে উঠে আসে।
+      inEl.textContent = weekRotText(weekRotPhase);
+      inEl.removeAttribute('aria-hidden');
+      outEl.setAttribute('aria-hidden', 'true');
+      outEl.classList.remove('wr-on');
+      outEl.classList.add('wr-out');
+      inEl.classList.add('wr-on');
+      weekRotActive = 1 - weekRotActive;
+      setTimeout(function () {
+        // বেরিয়ে যাওয়া লাইনটাকে তার শুরুর অবস্থায় (নিচে, ঝাপসা,
+        // অদৃশ্য) ফিরিয়ে নেওয়া হয় — ট্রানজিশন বন্ধ রেখে, যাতে
+        // পরের ঘূর্ণনে সে আবার নতুন লাইন হয়ে উঠতে পারে।
+        outEl.classList.add('wr-instant');
+        outEl.classList.remove('wr-out');
+        void outEl.offsetWidth;
+        outEl.classList.remove('wr-instant');
+      }, 400);
+    }
+    function weekRotTick() {
+      weekRotPhase = 1 - weekRotPhase;
+      weekRotSwap();
+    }
+    function startWeekRot() {
+      if (weekRotTimer) return;
+      weekRotTimer = setInterval(weekRotTick, 5000);
+    }
     function daysInMonth(ym) { var p = ym.split('-'); return new Date(+p[0], +p[1], 0).getDate(); }
     // আসল ক্যালেন্ডারের তারিখ কিনা (শুধু আকৃতি নয় — মাস ১৩ বা দিন ৪৫ ধরা পড়ে)
     function validDateStr(s) {
@@ -2247,7 +2329,7 @@
     var els = {};
     ['todayLine', 'monthInput', 'monthPrevBtn', 'monthNextBtn', 'pdfBtn', 'balanceVal', 'totalIncomeVal', 'totalExpenseVal',
      'bfFlip', 'bfForward', 'bfPrevLabel', 'bfAmount', 'bfYesBtn', 'bfNoBtn',
-     'todayExpenseVal', 'todayIncomeLine', 'weekExpenseVal', 'weekIncomeLine', 'monthExpenseLbl', 'monthExpenseVal',
+     'todayExpenseVal', 'todayIncomeLine', 'weekExpenseVal', 'weekIncomeLine', 'weekIncomeTxt', 'weekIncomeTxt2', 'monthExpenseLbl', 'monthExpenseVal',
      'statToday', 'statWeek', 'statMonth', 'statAvg', 'avgExcludeModal', 'avgExcludeClose', 'avgExcludeList',
      'avgExcludeSummary', 'avgExcludeAvgVal', 'avgExcludeClearBtn',
      'avgExcludeDaysBtn', 'avgExcludeDaysWrap', 'avgExcludeDaysList', 'avgExcludeDaysClearBtn',
@@ -3619,7 +3701,11 @@
       var wr = weekRange();
       var weekList = filterBy(all, function (e) { return e.date >= wr.start && e.date <= wr.end; });
       els.weekExpenseVal.textContent = fmtMoney(sumEntries(weekList, 'expense'));
-      els.weekIncomeLine.textContent = 'এই সপ্তাহের জমা ' + fmtMoney(sumEntries(weekList, 'income'));
+      // v104: সপ্তাহের জমা পয়সায় মনে রাখা হয় (ঘূর্ণায়মান লাইনের জন্য);
+      // জমার লাইনটা দেখা গেলে (ফেজ ০) অঙ্কটা সাথে সাথে আপডেট হয়,
+      // বাকি দিনের লাইনটা দেখা গেলে (ফেজ ১) পরের ঘূর্ণনে নতুন অঙ্ক আসে।
+      weekIncomePoisha = sumEntries(weekList, 'income');
+      if (weekRotPhase === 0 && els.weekIncomeTxt) els.weekIncomeTxt.textContent = weekRotText(0);
 
       els.monthExpenseLbl.textContent = monthLabel(ym) + ' — খরচ';
       els.monthExpenseVal.textContent = fmtMoney(mExp);
@@ -7897,6 +7983,7 @@
       loadLocal();
       els.budgetInput.value = state.budgets[state.selectedMonth] ? budgetInputText(state.budgets[state.selectedMonth]) : '';
       renderAll();
+      startWeekRot();
       refreshMicPermission();
       renderGhTokenUI();
       renderGhPassUI();
