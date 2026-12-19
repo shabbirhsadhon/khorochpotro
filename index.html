@@ -1540,7 +1540,7 @@
       .lend-tiles .empty-note { grid-column: 1 / -1; }
       @media (min-width: 640px) { .lend-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
       @media (min-width: 1248px) { .lend-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-      .lend-tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); min-width: 0; }
+      .lend-tile { position: relative; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); min-width: 0; }
       .lend-tile.lent { background: var(--surface); background: color-mix(in srgb, var(--income) 8%, transparent); border-color: var(--line); border-color: color-mix(in srgb, var(--income) 25%, transparent); }
       .lend-tile.borrowed { background: var(--surface); background: color-mix(in srgb, var(--expense) 8%, transparent); border-color: var(--line); border-color: color-mix(in srgb, var(--expense) 25%, transparent); }
       .lend-tile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
@@ -1548,13 +1548,29 @@
       .lend-tile-x { flex: none; width: 44px; height: 44px; margin: -10px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; line-height: 1; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
       .lend-tile-x svg { width: 16px; height: 16px; }
       .lend-tile-x:hover { color: var(--expense); }
-      .lend-tile-x.confirm { color: var(--expense); background: var(--surface); background: color-mix(in srgb, var(--expense) 14%, transparent); }
       .lend-tile-amt-row { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; min-width: 0; }
       .lend-tile-amt { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .lend-tile.lent .lend-tile-amt, .lend-tile.lent .lend-tile-kind { color: var(--income); }
       .lend-tile.borrowed .lend-tile-amt, .lend-tile.borrowed .lend-tile-kind { color: var(--expense); }
       .lend-tile-kind { font-size: 12px; font-weight: 600; flex: none; }
       .lend-tile-note { font-size: 13px; color: var(--ink-2); margin-top: 2px; line-height: 1.45; overflow-wrap: anywhere; }
+      /* v105: টাইলের × চাপলে টাইলের ওপরেই দুই অপশনের ওভারলে —
+         "ক্লোজ করুন" (টাইল + লিংক এন্ট্রি মুছবে) আর "পার্মানেন্ট অ্যাড"
+         (শুধু টাইল যাবে, এন্ট্রি খাতায় থেকে যাবে)। ওভারলে টাইলের
+         ভেতরেই থাকে (inset: 0), তাই গ্রিডের অন্য টাইল নড়ে না।
+         জায়গা ছোট বলে প্যাডিং ৮px + ফাঁক ৮px; ৩২০px ফোনেও
+         "পার্মানেন্ট অ্যাড" এক লাইনে ধরে (13.5px-এ লেখা ~৯৯px,
+         জায়গা ~১০৫px)। */
+      .lend-tile-opts { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 11px; background: var(--surface); opacity: 0; visibility: hidden; pointer-events: none; transform: scale(.96); transition: opacity .25s cubic-bezier(.22, 1, .36, 1), transform .25s cubic-bezier(.22, 1, .36, 1), visibility 0s .25s; }
+      .lend-tile.lent .lend-tile-opts { background: color-mix(in srgb, var(--income) 14%, var(--surface)); }
+      .lend-tile.borrowed .lend-tile-opts { background: color-mix(in srgb, var(--expense) 14%, var(--surface)); }
+      .lend-tile.opts-open .lend-tile-opts { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition: opacity .25s cubic-bezier(.22, 1, .36, 1), transform .25s cubic-bezier(.22, 1, .36, 1), visibility 0s 0s; }
+      .lend-tile-opt { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 4px 2px; border: 1px solid transparent; border-radius: 10px; font-size: 13.5px; font-weight: 700; line-height: 1.3; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; transition: transform .12s ease, background .12s ease; }
+      .lend-tile-opt:active { transform: scale(.97); }
+      .lend-tile-opt.opt-close { background: var(--expense-bg); color: var(--expense); border-color: color-mix(in srgb, var(--expense) 30%, transparent); }
+      .lend-tile-opt.opt-perm { background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-sm); }
+      .lend-tile-opt.opt-perm:hover { background: var(--primary-strong); }
+      @media (prefers-reduced-motion: reduce) { .lend-tile-opts { transition: none; } }
 </style>
   </head>
   <body>
@@ -4676,29 +4692,42 @@
       e.type = loan.type === 'lent' ? 'expense' : 'income';
       e.date = loan.date;
     }
-    // টাইলসের ক্রস (×): প্রথম চাপে "?" হয়; "?"-এ চাপ দিলেই মুছে যায়
-    // (দুই চাপে নিশ্চিতকরণ, হোল্ড নেই)। "?" ৫ সেকেন্ড কিছু না করলে
-    // আবার × হয়ে যায়। pointerdown-এ "?" বসানো হয়, তাই আসল ফোনে
-    // click না এলেও বাটনটা কাজ করে; click হলো কিবোর্ড/ব্যাকআপ পথ।
-    var LEND_CONFIRM_MS = 5000;
-    function lendRevertIconBtn(btn) {
-      if (!btn || !document.body.contains(btn)) return;
-      if (btn.__lendRevertTimer) { clearTimeout(btn.__lendRevertTimer); btn.__lendRevertTimer = null; }
-      if (btn.__lendFlagTimer) { clearTimeout(btn.__lendFlagTimer); btn.__lendFlagTimer = null; }
-      btn.removeAttribute('data-confirm');
-      btn.classList.remove('confirm');
-      btn.innerHTML = btn.getAttribute('data-label') || '';
-      btn.setAttribute('aria-label', 'মুছে ফেলুন');
-      btn.__lendJustArmed = false;
+    // টাইলসের ক্রস (×) (v105): চাপ দিলে টাইলের ওপরেই দুই অপশন আসে —
+    // "ক্লোজ করুন" (টাইল + লিংক করা এন্ট্রি দুটোই মুছবে, আগের মতোই) আর
+    // "পার্মানেন্ট অ্যাড" (শুধু টাইল লিস্ট থেকে যাবে, লিংক করা খরচ/জমা
+    // এন্ট্রি যেভাবে আছে খাতায় থেকে যাবে)। pointerdown-এ অপশন খোলে,
+    // তাই আসল ফোনে click না এলেও কাজ করে; click হলো কিবোর্ড/ব্যাকআপ
+    // পথ। বাইরে চাপ দিলে, Escape চাপলে বা ৫ সেকেন্ড কিছু না করলে
+    // অপশন বন্ধ হয়ে টাইল আগের মতো ফিরে আসে (আগের "?"-এর মতোই)।
+    var LEND_OPTS_MS = 5000;
+    var lendOptsTimer = null;
+    function closeLendTileOpts(except) {
+      if (!els.lendTiles) return;
+      var open = els.lendTiles.querySelectorAll('.lend-tile.opts-open');
+      for (var i = 0; i < open.length; i++) {
+        if (open[i] === except) continue;
+        open[i].classList.remove('opts-open');
+        var x = open[i].querySelector('button[data-lend-tile-del]');
+        if (x) x.setAttribute('aria-expanded', 'false');
+      }
+      if (!except && lendOptsTimer) { clearTimeout(lendOptsTimer); lendOptsTimer = null; }
     }
-    function lendConfirmIconBtn(btn) {
-      if (btn.getAttribute('data-confirm') === '1') return;
-      btn.setAttribute('data-confirm', '1');
-      btn.setAttribute('data-label', btn.innerHTML);
-      btn.classList.add('confirm');
-      btn.innerHTML = '?';
-      btn.setAttribute('aria-label', 'মুছতে আবার চাপ দিন');
-      btn.__lendRevertTimer = setTimeout(function () { lendRevertIconBtn(btn); }, LEND_CONFIRM_MS);
+    function openLendTileOpts(tile, viaPointer) {
+      closeLendTileOpts(tile);
+      tile.classList.add('opts-open');
+      var x = tile.querySelector('button[data-lend-tile-del]');
+      if (x) x.setAttribute('aria-expanded', 'true');
+      // খোলার চাপটার পেছনের pointerup/click যাতে সঙ্গে সঙ্গে কোনো
+      // অপশন চালু না করে, সেটা চেনার চিহ্ন (আগের "?" ফ্লোর মতোই);
+      // ৮০০ মিলিসেকেন্ড পর নিজে থেকেই মুছে যায়, তাই কোনো পুরোনো
+      // চিহ্ন পরের চাপ আটকাতে পারে না।
+      tile.__lendJustOpened = !!viaPointer;
+      if (tile.__lendFlagTimer) clearTimeout(tile.__lendFlagTimer);
+      if (viaPointer) {
+        tile.__lendFlagTimer = setTimeout(function () { tile.__lendJustOpened = false; tile.__lendFlagTimer = null; }, 800);
+      }
+      if (lendOptsTimer) clearTimeout(lendOptsTimer);
+      lendOptsTimer = setTimeout(function () { lendOptsTimer = null; closeLendTileOpts(); }, LEND_OPTS_MS);
     }
     function lendEntryHtml(l, personTotals) {
       var rem = lendRemaining(l);
@@ -4759,9 +4788,12 @@
         var kind = t.type === 'lent' ? 'পাওনা' : 'দেনা';
         return '<div class="lend-tile ' + t.type + '">' +
           '<div class="lend-tile-top"><span class="lend-tile-name">' + escapeHtml(t.person) + '</span>' +
-          '<button class="lend-tile-x" type="button" data-lend-tile-del data-ids="' + t.ids.join(',') + '" aria-label="মুছে ফেলুন"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>' +
+          '<button class="lend-tile-x" type="button" data-lend-tile-del data-ids="' + t.ids.join(',') + '" aria-label="অপশন দেখুন" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>' +
           '<div class="lend-tile-amt-row"><span class="lend-tile-amt">' + fmtMoney(t.total) + '</span><span class="lend-tile-kind">' + kind + '</span></div>' +
-          (t.note ? '<div class="lend-tile-note">' + escapeHtml(t.note) + '</div>' : '') + '</div>';
+          (t.note ? '<div class="lend-tile-note">' + escapeHtml(t.note) + '</div>' : '') +
+          '<div class="lend-tile-opts" role="group" aria-label="ধারের অপশন">' +
+          '<button class="lend-tile-opt opt-close" type="button" data-lend-opt="close">ক্লোজ করুন</button>' +
+          '<button class="lend-tile-opt opt-perm" type="button" data-lend-opt="perm">পার্মানেন্ট অ্যাড</button></div></div>';
       }).join('');
     }
     var lendAnimTimer = null;
@@ -4981,48 +5013,73 @@
         showToast((loan.type === 'lent' ? 'ধার দেওয়া হয়েছে: ' : 'ধার নেওয়া হয়েছে: ') + fmtMoney(poisha) + ' (' + person + ')');
       });
       els.lendMinBtn.addEventListener('click', function () { setLendMinimized(!lendMinimized); });
-      // টাইলসের ক্রস (×): প্রথম চাপে "?" হয়, "?"-এ চাপ দিলে ওই ব্যক্তির
-      // ওই দিকের সব বাকি ধার + লিংক করা মেইন হিস্টোরি এন্ট্রি ইনস্ট্যান্ট
-      // মুছে যায়। pointerdown-এ "?" বসে (আসল ফোনে click না এলেও চলে),
-      // pointerup/click-এ "?" মুছে ফেলে (কিবোর্ডে শুধু click)।
-      function lendDeleteTile(btn) {
-        var ids = (btn.getAttribute('data-ids') || '').split(',').map(function (x) { return +x; });
+      // টাইলসের ক্রস (×) (v105): চাপ দিলে দুই অপশন — "ক্লোজ করুন"
+      // ওই ব্যক্তির ওই দিকের সব বাকি ধার + লিংক করা মেইন হিস্টোরি
+      // এন্ট্রি ইনস্ট্যান্ট মুছে দেয় (আগের মতোই); "পার্মানেন্ট অ্যাড"
+      // শুধু ধারের রেকর্ড সরায়, লিংক করা খরচ/জমা এন্ট্রি যেভাবে আছে
+      // খাতায় থেকে যায় (ব্যালান্সে কোনো বদল নয়)। pointerdown-এ
+      // অপশন খোলে (আসল ফোনে click না এলেও চলে), অপশনে
+      // pointerup/click-এ কাজ হয় (কিবোর্ডে শুধু click)।
+      function lendTileOption(tile, mode) {
+        var x = tile.querySelector('button[data-lend-tile-del]');
+        var ids = ((x && x.getAttribute('data-ids')) || '').split(',').map(function (v) { return +v; });
         var targets = state.loans.filter(function (l) { return ids.indexOf(l.id) !== -1 && lendIsOutstanding(l); });
-        var person = targets.length ? targets[0].person : '';
-        var type = targets.length ? targets[0].type : 'lent';
-        targets.forEach(function (l) { deleteLendLinkedEntry(l); });
+        if (!targets.length) return;
+        var person = targets[0].person;
+        var type = targets[0].type;
+        if (mode === 'close') targets.forEach(function (l) { deleteLendLinkedEntry(l); });
         var idSet = {};
         targets.forEach(function (l) { idSet[l.id] = true; });
         state.loans = state.loans.filter(function (l) { return !idSet[l.id]; });
+        if (lendOptsTimer) { clearTimeout(lendOptsTimer); lendOptsTimer = null; }
         markChanged();
         renderAll();
-        showToast((type === 'lent' ? 'ধার দেওয়া' : 'ধার নেওয়া') + ' মুছে ফেলা হয়েছে: ' + person);
+        showToast(mode === 'close'
+          ? (type === 'lent' ? 'ধার দেওয়া' : 'ধার নেওয়া') + ' মুছে ফেলা হয়েছে: ' + person
+          : 'পার্মানেন্ট অ্যাড হয়েছে: ' + person);
       }
       els.lendTiles.addEventListener('pointerdown', function (ev) {
         if (ev.button !== undefined && ev.button !== 0) return;
         var btn = ev.target.closest ? ev.target.closest('button[data-lend-tile-del]') : null;
         if (!btn) return;
-        if (btn.getAttribute('data-confirm') === '1') return;
-        lendConfirmIconBtn(btn);
-        // এই চাপের পেছনের pointerup/click-টা যাতে সঙ্গে সঙ্গে মুছে না
-        // ফেলে, সেটা চেনার চিহ্ন; ৮০০ মিলিসেকেন্ড পর নিজে থেকেই মুছে
-        // যায়, তাই কোনো পুরোনো চিহ্ন পরের চাপ আটকাতে পারে না।
-        btn.__lendJustArmed = true;
-        if (btn.__lendFlagTimer) clearTimeout(btn.__lendFlagTimer);
-        btn.__lendFlagTimer = setTimeout(function () { btn.__lendJustArmed = false; btn.__lendFlagTimer = null; }, 800);
+        var tile = btn.closest('.lend-tile');
+        if (!tile || tile.classList.contains('opts-open')) return;
+        openLendTileOpts(tile, true);
       });
       els.lendTiles.addEventListener('pointerup', function (ev) {
-        var btn = ev.target.closest ? ev.target.closest('button[data-lend-tile-del]') : null;
-        if (!btn) return;
-        if (btn.__lendJustArmed) return;
-        if (btn.getAttribute('data-confirm') === '1') lendDeleteTile(btn);
+        var opt = ev.target.closest ? ev.target.closest('button[data-lend-opt]') : null;
+        if (!opt) return;
+        var tile = opt.closest('.lend-tile');
+        if (!tile || !tile.classList.contains('opts-open')) return;
+        if (tile.__lendJustOpened) return;
+        lendTileOption(tile, opt.getAttribute('data-lend-opt'));
       });
       els.lendTiles.addEventListener('click', function (ev) {
+        var tile = ev.target.closest ? ev.target.closest('.lend-tile') : null;
+        if (!tile) return;
+        var opt = ev.target.closest ? ev.target.closest('button[data-lend-opt]') : null;
+        if (opt && tile.classList.contains('opts-open')) {
+          if (tile.__lendJustOpened) { tile.__lendJustOpened = false; return; }
+          lendTileOption(tile, opt.getAttribute('data-lend-opt'));
+          return;
+        }
+        // খোলার চাপটার পেছনের click — শুধু চিহ্নটা মুছে ফেলে
+        if (tile.__lendJustOpened) { tile.__lendJustOpened = false; return; }
         var btn = ev.target.closest ? ev.target.closest('button[data-lend-tile-del]') : null;
-        if (!btn) return;
-        if (btn.__lendJustArmed) { btn.__lendJustArmed = false; return; }
-        if (btn.getAttribute('data-confirm') === '1') lendDeleteTile(btn);
-        else lendConfirmIconBtn(btn);
+        if (btn && !tile.classList.contains('opts-open')) { openLendTileOpts(tile, false); return; }
+        // ওভারলের ফাঁকা জায়গায় চাপ = বাতিল
+        if (tile.classList.contains('opts-open') && ev.target.closest && ev.target.closest('.lend-tile-opts')) closeLendTileOpts();
+      });
+      // টাইলের বাইরে চাপ দিলে বা Escape চাপলে অপশন বন্ধ (বাতিল)
+      document.addEventListener('pointerdown', function (ev) {
+        if (!els.lendTiles) return;
+        var open = els.lendTiles.querySelector('.lend-tile.opts-open');
+        if (!open) return;
+        if (ev.target.closest && ev.target.closest('.lend-tile') === open) return;
+        closeLendTileOpts();
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') closeLendTileOpts();
       });
       els.lendingPanel.addEventListener('click', function (ev) {
         var btn = ev.target.closest ? ev.target.closest('button[data-action]') : null;
