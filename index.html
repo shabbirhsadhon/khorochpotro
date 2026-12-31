@@ -2375,6 +2375,18 @@
       'lendModal', 'lendModalTitle', 'lendModalSub', 'lendModalBody', 'lendModalClose'
     ].forEach(function (id) { els[id] = $(id); });
 
+    /* ---------- মোবাইলে যোগ করার পর পেজের প্রথমে ----------
+       ফোনের এক-কলাম সাজানো (<960px) থাকলে "যোগ করুন" সফল হলেই
+       পেজটা স্ক্রল হয়ে ধীরে একদম ওপরে চলে যায়, যাতে নতুন
+       ব্যালেন্সটা চোখে পড়ে। পিসিতে কিছুই হয় না। যারা কম নড়াচড়া
+       পছন্দ করেন (prefers-reduced-motion), তাদের ক্ষেত্রে সঙ্গে সঙ্গে। */
+    function scrollToTopAfterMobileAdd() {
+      if (!window.matchMedia('(max-width: 959.98px)').matches) return;
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, left: 0, behavior: reduceMotion ? 'instant' : 'smooth' });
+    }
+
     /* ---------- টোস্ট ---------- */
     var toastTimer = null;
     function showToast(msg, actionLabel, actionFn) {
@@ -5024,6 +5036,7 @@
         els.lendDateInput.value = todayStr();
         setLendFormType(loan.type);
         showToast((loan.type === 'lent' ? 'ধার দেওয়া হয়েছে: ' : 'ধার নেওয়া হয়েছে: ') + fmtMoney(poisha) + ' (' + person + ')');
+        scrollToTopAfterMobileAdd();
       });
       els.lendMinBtn.addEventListener('click', function () { setLendMinimized(!lendMinimized); });
       // টাইলসের ক্রস (×) (v105): চাপ দিলে দুই অপশন — "ক্লোজ করুন"
@@ -5320,6 +5333,7 @@
         els.dateInput.value = todayStr();
         setFormType(keepT); els.categorySelect.value = keepC;
         showToast((data.type === 'income' ? 'জমা' : 'খরচ') + ' যোগ হয়েছে: ' + fmtMoney(data.poisha) + ' (' + data.category + ')');
+        scrollToTopAfterMobileAdd();
       }
     });
 
