@@ -629,49 +629,52 @@
       .cal-day.sel { background: var(--primary); color: var(--on-primary); font-weight: 600; box-shadow: var(--shadow-sm); }
       .cal-blank { aspect-ratio: 1 / 1; }
       .cal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-      /* ---------- ক্যালেন্ডার পপআপে সময় বাছুন (v99) ----------
-         "সময় বাছুন" বাটন হেডারের ডান পাশে; ঘড়ির মুখ ক্যালেন্ডারের
+      /* ---------- ক্যালেন্ডার পপআপে সময় বাছুন (v99, হুইল v111) ----------
+         "সময় বাছুন" বাটন হেডারের ডান পাশে; হুইল পিকার ক্যালেন্ডারের
          জায়গা নেয়, "আজ"/"বাতিল" নিচে আগের মতোই থাকে। */
       .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       .cal-time-btn { display: inline-flex; align-items: center; gap: 6px; flex: none; }
       .cal-time-btn svg { width: 15px; height: 15px; }
       .cal-time-btn[hidden] { display: none; }
       .cal-clock { padding: 2px 0 0; }
-      .clock-face {
-        position: relative; width: 240px; height: 240px; max-width: 100%; margin: 4px auto 10px;
-        border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line);
-        touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer;
+      /* হুইল পিকার (v111): গাঢ় কার্ডে তিন কলাম — ঘণ্টা/মিনিট/AM-PM।
+         মাঝের সারি বড় ও উজ্জ্বল, দুই পাশে হেয়ারলাইন, প্রতিবেশী
+         ছোট ও ম্লান। নেটিভ স্ক্রল + scroll-snap: টাচ ড্র্যাগ,
+         মোমেন্টাম ও স্ন্যাপ ব্রাউজারই দেয়। */
+      .wheel-card {
+        position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr;
+        background: var(--surface-2); border: 1px solid var(--line);
+        border-radius: 24px; padding: 10px 6px; margin: 4px 0 6px;
       }
-      .clock-num {
-        position: absolute; transform: translate(-50%, -50%);
-        font-family: "Atma", "Noto Sans Bengali", "Hind Siliguri", sans-serif; font-size: 17px; font-weight: 600; color: var(--ink-2);
+      .wheel-card::before {
+        content: ""; position: absolute; left: 22px; right: 22px; top: 50%; height: 54px;
+        transform: translateY(-50%); pointer-events: none;
+        border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
       }
-      .clock-hand {
-        position: absolute; left: 50%; bottom: 50%; transform-origin: 50% 100%;
-        background: var(--primary-strong); border-radius: 99px;
-        transition: transform .3s cubic-bezier(.45, 0, .2, 1);
+      .wheel-col {
+        height: 162px; overflow-y: auto; padding: 54px 0; box-sizing: border-box;
+        scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch; border-radius: 16px; outline: none;
+        touch-action: none; cursor: grab;
       }
-      .clock-hand.no-anim { transition: none; }
-      .clock-hour { width: 5px; height: 62px; }
-      .clock-min { width: 3.5px; height: 90px; }
-      .clock-pin {
-        position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px;
-        border-radius: 50%; background: var(--primary-strong);
+      .wheel-col.dragging, .wheel-col.flinging { scroll-snap-type: none; }
+      .wheel-col.dragging { cursor: grabbing; }
+      .wheel-col::-webkit-scrollbar { display: none; }
+      .wheel-col:focus-visible { box-shadow: inset 0 0 0 2px var(--primary); }
+      .wheel-item {
+        height: 54px; display: flex; align-items: center; justify-content: center;
+        scroll-snap-align: center; scroll-snap-stop: always; cursor: pointer;
+        font-family: "Atma", "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+        font-size: 28px; font-weight: 400; line-height: 1; color: var(--ink-3);
+        transform: scale(.80); opacity: .50; user-select: none; -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform .16s ease, opacity .16s ease, color .16s ease;
       }
-      .clock-digital {
-        text-align: center; font-family: "Atma", "Noto Sans Bengali", "Hind Siliguri", sans-serif;
-        font-weight: 600; font-size: 22px; color: var(--primary-strong); margin-bottom: 10px;
+      .wheel-item.near { transform: scale(.92); opacity: .78; }
+      .wheel-item.sel { transform: scale(1.16); opacity: 1; color: var(--primary-strong); font-weight: 600; }
+      @media (prefers-reduced-motion: reduce) {
+        .wheel-item { transition: none; }
       }
-      .clock-edit { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 4px; }
-      .clock-num-in {
-        width: 54px; text-align: center; font-size: 16px; font-weight: 700; color: var(--ink);
-        background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 6px;
-      }
-      .clock-num-in:focus { outline: none; border-color: var(--primary); }
-      .clock-colon { font-size: 18px; font-weight: 700; color: var(--ink-2); }
-      .clock-ap { margin: 0; width: 110px; flex: none; }
-      .clock-ap button { min-height: 36px; padding: 6px 8px; font-size: 14px; }
-      .seg.pm .seg-thumb { transform: translateX(calc(100% + 4px)); }
       @media (prefers-reduced-motion: reduce) {
         .cal-backdrop, .cal-panel { transition: none; }
       }
@@ -4643,7 +4646,20 @@
     /* ফন্ট লোড শেষে সারির উচ্চতা বদলাতে পারে — তখন আবার মেপে নেওয়া */
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitEntryList);
 
-    function renderAll() { buildMonthOptions(); renderSummary(); renderBudget(); renderList(); renderDaily(); updateMonthStepper(); renderTimeToggle(); renderLending(); bfCheck(); }
+    function renderAll() {
+      // v110: রেন্ডারের আগেই ফরওয়ার্ড মিলিয়ে নেওয়া হয় — মাস বদল/
+      // স্টেপারসহ যেকোনো পূর্ণ রেন্ডারে পরের মাসের ব্যালেন্স সঙ্গে
+      // সঙ্গে ঠিক দেখায়, অ্যাপ কেটে আবার ঢুকতে হয় না। সত্যিকারের
+      // সংশোধন হলেই সংরক্ষণ+সিঙ্কের ব্যবস্থা হয়, নইলে কিছুই লেখা
+      // হয় না (বাড়তি সিঙ্ক-ঘূর্ণি নেই)।
+      if (bfReconcile()) {
+        syncMeta.pendingSync = true;
+        syncMeta.updatedAt = new Date().toISOString();
+        saveLocal();
+        schedulePush();
+      }
+      buildMonthOptions(); renderSummary(); renderBudget(); renderList(); renderDaily(); updateMonthStepper(); renderTimeToggle(); renderLending(); bfCheck();
+    }
     /* ============================================================
        ধার দেনা (v95) — আলাদা খতিয়ান: ধার দেওয়া খরচ নয়, ফেরত
        জমাও নয়। state.entries আর ব্যালান্সে এর কোনো প্রভাব নেই —
@@ -6365,12 +6381,12 @@
     var calEls = null, calTarget = null, calView = null, calSelected = '';
     var CLOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
     // ম্যানুয়াল এন্ট্রির বাছা সময় (v99) — ঘণ্টা 0–23, মিনিট 0–59।
-    // ক্যালেন্ডার পপআপের ঘড়ি এই সময়টাই বদলায়; ম্যানুয়াল এন্ট্রির
+    // ক্যালেন্ডার পপআপের হুইল পিকার এই সময়টাই বদলায়; ম্যানুয়াল এন্ট্রির
     // createdAt = বাছা তারিখ + বাছা সময় (Date.now() নয়)। ফর্ম খোলা
     // থাকতে সময় বদলায় না; নতুন এন্ট্রির জন্য আবার বর্তমান সময়ে ফেরে।
     var formTime = null;
-    var calMode = 'date';      // 'date' = ক্যালেন্ডার, 'time' = ঘড়ি
-    var calWithTime = false;   // শুধু ম্যানুয়াল এন্ট্রির তারিখের ঘরেই ঘড়ি থাকে
+    var calMode = 'date';      // 'date' = ক্যালেন্ডার, 'time' = হুইল পিকার
+    var calWithTime = false;   // শুধু ম্যানুয়াল এন্ট্রির তারিখের ঘরেই সময় পিকার থাকে
     function ensureFormTime() {
       if (!formTime) { var n = new Date(); formTime = { h: n.getHours(), m: n.getMinutes() }; }
       return formTime;
@@ -6407,22 +6423,10 @@
           '<div class="cal-grid" id="calGrid"></div>' +
           '</div>' +
           '<div class="cal-clock" id="calClock" hidden>' +
-            '<div class="clock-face" id="clockFace" role="slider" aria-label="সময় বাছুন">' +
-              '<div class="clock-nums" id="clockNums"></div>' +
-              '<div class="clock-hand clock-hour" id="clockHourHand"></div>' +
-              '<div class="clock-hand clock-min" id="clockMinHand"></div>' +
-              '<div class="clock-pin"></div>' +
-            '</div>' +
-            '<div class="clock-digital" id="clockDigital"></div>' +
-            '<div class="clock-edit">' +
-              '<input type="text" inputmode="numeric" autocomplete="off" class="clock-num-in" id="clockHourIn" aria-label="ঘণ্টা" maxlength="2" />' +
-              '<span class="clock-colon">:</span>' +
-              '<input type="text" inputmode="numeric" autocomplete="off" class="clock-num-in" id="clockMinIn" aria-label="মিনিট" maxlength="2" />' +
-              '<div class="seg clock-ap" id="clockApSeg" role="group" aria-label="am / pm">' +
-                '<span class="seg-thumb" aria-hidden="true"></span>' +
-                '<button type="button" data-ap="am" aria-pressed="true">am</button>' +
-                '<button type="button" data-ap="pm" aria-pressed="false">pm</button>' +
-              '</div>' +
+            '<div class="wheel-card">' +
+              '<div class="wheel-col" id="wheelHour" role="listbox" aria-label="ঘণ্টা" tabindex="0"></div>' +
+              '<div class="wheel-col" id="wheelMin" role="listbox" aria-label="মিনিট" tabindex="0"></div>' +
+              '<div class="wheel-col" id="wheelAp" role="listbox" aria-label="AM / PM" tabindex="0"></div>' +
             '</div>' +
           '</div>' +
           '<div class="cal-foot">' +
@@ -6438,14 +6442,9 @@
         title: bd.querySelector('#calTitle'),
         body: bd.querySelector('#calBody'),
         clock: bd.querySelector('#calClock'),
-        face: bd.querySelector('#clockFace'),
-        nums: bd.querySelector('#clockNums'),
-        hourHand: bd.querySelector('#clockHourHand'),
-        minHand: bd.querySelector('#clockMinHand'),
-        digital: bd.querySelector('#clockDigital'),
-        hourIn: bd.querySelector('#clockHourIn'),
-        minIn: bd.querySelector('#clockMinIn'),
-        apSeg: bd.querySelector('#clockApSeg'),
+        wheelHour: bd.querySelector('#wheelHour'),
+        wheelMin: bd.querySelector('#wheelMin'),
+        wheelAp: bd.querySelector('#wheelAp'),
         month: bd.querySelector('#calMonthLbl'),
         grid: bd.querySelector('#calGrid')
       };
@@ -6455,8 +6454,8 @@
       bd.querySelector('#calTodayBtn').addEventListener('click', function () { pickCalDate(todayStr()); });
       bd.querySelector('#calCancelBtn').addEventListener('click', function () { closeCalendar(); });
       calEls.timeBtn.addEventListener('click', function () { setCalMode(calMode === 'time' ? 'date' : 'time'); });
-      buildClockNums();
-      wireClock();
+      buildWheel();
+      wireWheel();
       calEls.grid.addEventListener('click', function (ev) {
         var b = ev.target && ev.target.closest ? ev.target.closest('[data-iso]') : null;
         if (b) pickCalDate(b.getAttribute('data-iso'));
@@ -6535,103 +6534,264 @@
       calEls.kicker.textContent = isTime ? 'সময় বাছুন' : 'তারিখ বাছুন';
       calEls.timeBtn.querySelector('span').textContent = isTime ? 'ব্যাক' : 'সময় বাছুন';
       calEls.bd.setAttribute('aria-label', isTime ? 'সময় বাছুন' : 'তারিখ বাছুন');
-      if (isTime) renderClock(); else renderCalendar();
+      if (isTime) renderWheel(); else renderCalendar();
     }
-    // ঘড়ির মুখে বাংলা সংখ্যা ১–১২ — একবারই বসে।
-    function buildClockNums() {
-      if (!calEls || calEls.nums.childNodes.length) return;
-      var html = '';
-      for (var n = 1; n <= 12; n++) {
-        var a = n * 30 * Math.PI / 180;
-        var x = 50 + 42 * Math.sin(a), y = 50 - 42 * Math.cos(a);
-        html += '<span class="clock-num" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%">' + fmtNum0.format(n) + '</span>';
-      }
-      calEls.nums.innerHTML = html;
+    // ---------- হুইল পিকার (v111) ----------
+    // ঘণ্টা/মিনিটের মান তিন চক্র করে বসানো থাকে, মাঝের চক্র থেকে
+    // শুরু — তাই ১২→১ আর ৫৯→০০ ঘুরে আসে (wrap); প্রান্তের চক্রে
+    // পৌঁছালে থামার পর নীরবে মাঝের চক্রে ফেরত আনা হয়। AM/PM মাত্র
+    // দুটো, wrap নেই। স্ক্রলেই formTime লাইভ বদলায় (আগের ঘড়ির
+    // মতোই — বাতিল চাপলেও বাছা সময় থেকে যায়)।
+    var WHEEL_ROW = 54;
+    var wheelSync = false;
+    var wheelCols = null;
+    function wheelValues(key) {
+      if (key === 'h') return [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      if (key === 'ap') return ['AM', 'PM'];
+      var v = []; for (var i = 0; i < 60; i++) v.push(i); return v;
     }
-    // কাঁটার ঘোরানো: ১২ পেরোলে (যেমন ৫৯ → ০ মিনিট) উল্টো দিকে লম্বা
-    // ঘূর্ণন ঠেকাতে ১৮০°-র বেশি লাফে অ্যানিমেশন একবার বন্ধ রাখা হয়।
-    var clockHandDeg = { h: null, m: null };
-    function setClockHand(el, deg, key) {
-      var prev = clockHandDeg[key];
-      if (prev != null && Math.abs(deg - prev) > 180) el.classList.add('no-anim');
-      el.style.transform = 'translateX(-50%) rotate(' + deg + 'deg)';
-      clockHandDeg[key] = deg;
-      if (el.classList.contains('no-anim')) { void el.offsetWidth; el.classList.remove('no-anim'); }
+    function buildWheel() {
+      if (!calEls || wheelCols) return;
+      wheelCols = {
+        h: { el: calEls.wheelHour, values: wheelValues('h'), cycles: 3, timer: null },
+        m: { el: calEls.wheelMin, values: wheelValues('m'), cycles: 3, timer: null },
+        ap: { el: calEls.wheelAp, values: wheelValues('ap'), cycles: 1, timer: null }
+      };
+      Object.keys(wheelCols).forEach(function (key) {
+        var col = wheelCols[key], html = '';
+        for (var c = 0; c < col.cycles; c++) {
+          col.values.forEach(function (v) {
+            var label = key === 'ap' ? String(v) : toBnDigits(key === 'm' ? pad2(v) : String(v));
+            html += '<div class="wheel-item" role="option" aria-selected="false">' + label + '</div>';
+          });
+        }
+        col.el.innerHTML = html;
+        col.items = col.el.querySelectorAll('.wheel-item');
+      });
     }
-    function renderClock() {
-      if (!calEls) return;
+    function wheelIndex(col) { return Math.round(col.el.scrollTop / WHEEL_ROW); }
+    function wheelValueAt(col, idx) {
+      var n = col.values.length;
+      return col.values[((idx % n) + n) % n];
+    }
+    function paintWheel() {
+      if (!wheelCols) return;
+      Object.keys(wheelCols).forEach(function (key) {
+        var col = wheelCols[key], idx = wheelIndex(col);
+        for (var i = 0; i < col.items.length; i++) {
+          var d = Math.abs(i - idx);
+          col.items[i].classList.toggle('sel', d === 0);
+          col.items[i].classList.toggle('near', d === 1);
+          col.items[i].setAttribute('aria-selected', d === 0 ? 'true' : 'false');
+        }
+      });
+    }
+    function wheelApply(key) {
       ensureFormTime();
-      var h = formTime.h, m = formTime.m;
-      setClockHand(calEls.hourHand, ((h % 12) * 30) + (m * 0.5), 'h');
-      setClockHand(calEls.minHand, m * 6, 'm');
-      calEls.digital.textContent = fmtEntryTime(formTimeMs(calSelected));
-      var h12 = h % 12; if (h12 === 0) h12 = 12;
-      if (document.activeElement !== calEls.hourIn) calEls.hourIn.value = pad2(h12);
-      if (document.activeElement !== calEls.minIn) calEls.minIn.value = pad2(m);
-      var isPm = h >= 12;
-      calEls.apSeg.classList.toggle('pm', isPm);
-      var btns = calEls.apSeg.querySelectorAll('button');
-      btns[0].setAttribute('aria-pressed', isPm ? 'false' : 'true');
-      btns[1].setAttribute('aria-pressed', isPm ? 'true' : 'false');
+      var col = wheelCols[key], v = wheelValueAt(col, wheelIndex(col));
+      if (key === 'h') formTime.h = (v % 12) + (formTime.h >= 12 ? 12 : 0);
+      else if (key === 'm') formTime.m = v;
+      else formTime.h = (formTime.h % 12) + (v === 'PM' ? 12 : 0);
+      paintWheel();
       updateCalTitle();
     }
-    // ঘড়ির মুখে ট্যাপ/ড্র্যাগ: ভেতরের বৃত্ত (ব্যাসার্ধের ৫৫%-এর ভেতর)
-    // ঘণ্টা বদলায়, বাইরের বলয় মিনিট বদলায় — কোণ থেকেই মান ধরা হয়।
-    // ড্র্যাগ চলাকালে শুরুর হাতটাই চলতে থাকে। টাচ ও মাউস দুটোতেই চলে।
-    var clockDrag = null;
-    function clockAngleFromEvent(ev) {
-      var r = calEls.face.getBoundingClientRect();
-      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      var dx = ev.clientX - cx, dy = ev.clientY - cy;
-      var ang = Math.atan2(dx, -dy) * 180 / Math.PI;
-      if (ang < 0) ang += 360;
-      return { ang: ang, rad: Math.hypot(dx, dy) / (r.width / 2) };
+    // প্রান্তের চক্রে থামলে একই মানের মাঝের চক্রে নীরবে ফেরত —
+    // wrap যেন কখনো শেষ না হয়। মান বদলায় না, স্ক্রল ইভেন্টও
+    // formTime ছোঁয় না (wheelSync পাহারা)।
+    function wheelRecenter(key) {
+      var col = wheelCols[key];
+      if (col.cycles < 2) return;
+      var idx = wheelIndex(col), n = col.values.length;
+      if (idx >= n && idx < 2 * n) return;
+      wheelSync = true;
+      col.el.scrollTop = (idx < n ? idx + n : idx - n) * WHEEL_ROW;
+      wheelSync = false;
+      paintWheel();
     }
-    function clockSetFromAngle(ang, mode) {
-      ensureFormTime();
-      if (mode === 'h') {
-        var h12 = Math.round(ang / 30) % 12;
-        formTime.h = (h12 % 12) + (formTime.h >= 12 ? 12 : 0);
-      } else {
-        formTime.m = Math.round(ang / 6) % 60;
-      }
-      renderClock();
+    function wheelReducedMotion() {
+      try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+      catch (e) { return false; }
     }
-    function clockApplyInputs() {
-      ensureFormTime();
-      var h12 = parseInt(calEls.hourIn.value, 10);
-      var mn = parseInt(calEls.minIn.value, 10);
-      if (isFinite(h12)) { h12 = Math.max(1, Math.min(12, h12)); formTime.h = (h12 % 12) + (formTime.h >= 12 ? 12 : 0); }
-      if (isFinite(mn)) { formTime.m = Math.max(0, Math.min(59, mn)); }
-      renderClock();
-    }
-    function wireClock() {
-      calEls.face.addEventListener('pointerdown', function (ev) {
-        ev.preventDefault();
-        var p = clockAngleFromEvent(ev);
-        clockDrag = (p.rad < 0.55) ? 'h' : 'm';
-        clockSetFromAngle(p.ang, clockDrag);
-        try { calEls.face.setPointerCapture(ev.pointerId); } catch (e) {}
-      });
-      calEls.face.addEventListener('pointermove', function (ev) {
-        if (!clockDrag) return;
-        clockSetFromAngle(clockAngleFromEvent(ev).ang, clockDrag);
-      });
-      calEls.face.addEventListener('pointerup', function () { clockDrag = null; });
-      calEls.face.addEventListener('pointercancel', function () { clockDrag = null; });
-      calEls.hourIn.addEventListener('change', clockApplyInputs);
-      calEls.minIn.addEventListener('change', clockApplyInputs);
-      calEls.hourIn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); clockApplyInputs(); calEls.hourIn.blur(); } });
-      calEls.minIn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); clockApplyInputs(); calEls.minIn.blur(); } });
-      calEls.apSeg.addEventListener('click', function (ev) {
-        var b = ev.target && ev.target.closest ? ev.target.closest('button[data-ap]') : null;
-        if (!b) return;
+    function wheelScrollTo(key, idx) {
+      var col = wheelCols[key];
+      idx = Math.max(0, Math.min(col.items.length - 1, idx));
+      var top = idx * WHEEL_ROW;
+      if (col.el.scrollTo) {
+        try { col.el.scrollTo({ top: top, behavior: wheelReducedMotion() ? 'auto' : 'smooth' }); }
+        catch (e) { col.el.scrollTop = top; }
+      } else col.el.scrollTop = top;
+      // স্মুথ স্ক্রলে scroll ইভেন্টই লাইভ হালনাগাদ করে; তবু লক্ষ্যের
+      // মানটা এখনই বসিয়ে দেওয়া হয় যাতে শিরোনাম পিছিয়ে না থাকে।
+      if (Math.abs(col.el.scrollTop - top) < 1) wheelApply(key);
+      else {
         ensureFormTime();
-        var wantPm = b.getAttribute('data-ap') === 'pm';
-        if (wantPm && formTime.h < 12) formTime.h += 12;
-        if (!wantPm && formTime.h >= 12) formTime.h -= 12;
-        renderClock();
+        var v = wheelValueAt(col, idx);
+        if (key === 'h') formTime.h = (v % 12) + (formTime.h >= 12 ? 12 : 0);
+        else if (key === 'm') formTime.m = v;
+        else formTime.h = (formTime.h % 12) + (v === 'PM' ? 12 : 0);
+        updateCalTitle();
+      }
+    }
+    // ---------- হুইল ফ্লিং (v112) ----------
+    // নেটিভ মোমেন্টামে সোয়াইপে মাত্র ~৫ ঘর যেত; Shabbir চান ~৩০ ঘর।
+    // তাই ড্র্যাগ নিজে চালানো হয়: ধীরে টানলে আঙুলের সঙ্গে 1:1 গিয়ে
+    // কাছের ঘরে স্ন্যাপ, জোরে ফ্লিক করলে বেগ অনুযায়ী মোমেন্টাম —
+    // স্বাভাবিক দ্রুত সোয়াইপে (~160px/120ms) মোট ~৩০ ঘর। মাঝারি
+    // সোয়াইপে আনুপাতিক কম, ট্যাপে ঠিক ওই ঘর, AM/PM শুধু টগল।
+    // মোমেন্টামের মাঝে ছুঁলেই থামে। চক্রের প্রান্ত পেরোলে অবস্থান
+    // নীরবে এক চক্র সরিয়ে মাঝের চক্রে রাখা হয় (মান একই থাকে)।
+    function wheelFlingItems(speed) {
+      // speed = px/ms; items = 20*speed^1.2 - 2, সর্বোচ্চ ৬০
+      if (speed < 0.25) return 0;
+      return Math.min(60, Math.max(0, 20 * Math.pow(speed, 1.2) - 2));
+    }
+    function wheelNormalize(key, pos) {
+      var col = wheelCols[key];
+      if (col.cycles < 2) return pos;
+      var span = col.values.length * WHEEL_ROW;
+      while (pos >= 2 * span) pos -= span;
+      while (pos < span) pos += span;
+      return pos;
+    }
+    function wheelCancelAnim(col) {
+      if (col.anim) { cancelAnimationFrame(col.anim); col.anim = null; }
+      col.el.classList.remove('flinging');
+    }
+    function wheelAnimateTo(key, targetTop, duration) {
+      var col = wheelCols[key];
+      wheelCancelAnim(col);
+      var startTop = col.el.scrollTop;
+      if (duration <= 0 || Math.abs(targetTop - startTop) < 0.5) {
+        col.el.scrollTop = wheelNormalize(key, targetTop);
+        wheelApply(key);
+        wheelRecenter(key);
+        return;
+      }
+      col.el.classList.add('flinging');
+      var t0 = null;
+      var step = function (now) {
+        if (t0 === null) t0 = now;
+        var p = Math.min(1, (now - t0) / duration);
+        var e = 1 - Math.pow(1 - p, 3);
+        var pos = startTop + (targetTop - startTop) * e;
+        var norm = wheelNormalize(key, pos);
+        if (norm !== pos) { var shift = norm - pos; startTop += shift; targetTop += shift; pos = norm; }
+        col.el.scrollTop = pos;
+        if (p < 1) { col.anim = requestAnimationFrame(step); return; }
+        col.anim = null;
+        col.el.classList.remove('flinging');
+        col.el.scrollTop = wheelNormalize(key, targetTop);
+        wheelApply(key);
+        wheelRecenter(key);
+      };
+      col.anim = requestAnimationFrame(step);
+    }
+    function wheelSnap(key) {
+      var col = wheelCols[key];
+      var idx = wheelIndex(col);
+      idx = Math.max(0, Math.min(col.items.length - 1, idx));
+      wheelAnimateTo(key, idx * WHEEL_ROW, wheelReducedMotion() ? 0 : 140);
+    }
+    function wireWheel() {
+      if (!wheelCols) return;
+      Object.keys(wheelCols).forEach(function (key) {
+        var col = wheelCols[key];
+        col.el.addEventListener('scroll', function () {
+          if (wheelSync) return;
+          wheelApply(key);
+          if (col.timer) clearTimeout(col.timer);
+          col.timer = setTimeout(function () { wheelRecenter(key); }, 140);
+        }, { passive: true });
+        col.el.addEventListener('click', function (ev) {
+          if (col.suppressClick && Date.now() < col.suppressClick) return;
+          var it = ev.target && ev.target.closest ? ev.target.closest('.wheel-item') : null;
+          if (!it) return;
+          var idx = Array.prototype.indexOf.call(col.items, it);
+          if (idx >= 0 && idx !== wheelIndex(col)) wheelScrollTo(key, idx);
+        });
+        col.el.addEventListener('keydown', function (ev) {
+          var d = 0;
+          if (ev.key === 'ArrowDown') d = 1;
+          else if (ev.key === 'ArrowUp') d = -1;
+          else if (ev.key === 'PageDown') d = 5;
+          else if (ev.key === 'PageUp') d = -5;
+          if (!d) return;
+          ev.preventDefault();
+          wheelCancelAnim(col);
+          wheelScrollTo(key, wheelIndex(col) + d);
+        });
+        // পয়েন্টার ড্র্যাগ + ফ্লিং (টাচ ও মাউস দুটোই)।
+        col.el.addEventListener('pointerdown', function (ev) {
+          if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+          var stopped = !!col.anim;
+          wheelCancelAnim(col);
+          wheelRecenter(key);
+          col.drag = {
+            id: ev.pointerId, startY: ev.clientY, lastY: ev.clientY,
+            startTop: col.el.scrollTop, moved: false, stopped: stopped,
+            samples: [{ t: typeof ev.timeStamp === 'number' ? ev.timeStamp : Date.now(), y: ev.clientY }]
+          };
+          col.el.classList.add('dragging');
+          try { col.el.setPointerCapture(ev.pointerId); } catch (e) {}
+        });
+        col.el.addEventListener('pointermove', function (ev) {
+          var d = col.drag;
+          if (!d || ev.pointerId !== d.id) return;
+          d.lastY = ev.clientY;
+          if (Math.abs(ev.clientY - d.startY) > 3) d.moved = true;
+          var max = (col.items.length - 1) * WHEEL_ROW;
+          var pos = Math.max(0, Math.min(max, d.startTop - (ev.clientY - d.startY)));
+          var norm = wheelNormalize(key, pos);
+          if (norm !== pos) { d.startTop += norm - pos; pos = norm; }
+          col.el.scrollTop = pos;
+          var now = typeof ev.timeStamp === 'number' ? ev.timeStamp : Date.now();
+          d.samples.push({ t: now, y: ev.clientY });
+          while (d.samples.length > 2 && now - d.samples[0].t > 120) d.samples.shift();
+        });
+        var endDrag = function (ev, cancelled) {
+          var d = col.drag;
+          if (!d || ev.pointerId !== d.id) return;
+          col.drag = null;
+          col.el.classList.remove('dragging');
+          col.suppressClick = Date.now() + 350;
+          if (cancelled || d.stopped && !d.moved) { wheelSnap(key); return; }
+          if (!d.moved) {
+            // ট্যাপ: মাঝখান থেকে যত ঘর দূরে, ঠিক সেই ঘর।
+            var rect = col.el.getBoundingClientRect();
+            var off = Math.round((ev.clientY - (rect.top + rect.height / 2)) / WHEEL_ROW);
+            var idx = Math.max(0, Math.min(col.items.length - 1, wheelIndex(col) + off));
+            if (idx !== wheelIndex(col)) wheelScrollTo(key, idx); else wheelSnap(key);
+            return;
+          }
+          var now = typeof ev.timeStamp === 'number' ? ev.timeStamp : Date.now();
+          d.samples.push({ t: now, y: ev.clientY });
+          var s0 = d.samples[0];
+          for (var k = 0; k < d.samples.length; k++) {
+            if (now - d.samples[k].t <= 100) { s0 = d.samples[k]; break; }
+          }
+          var dt = Math.max(1, now - s0.t);
+          var vScroll = -(ev.clientY - s0.y) / dt;
+          var items = (key === 'ap' || wheelReducedMotion()) ? 0 : wheelFlingItems(Math.abs(vScroll));
+          if (!items) { wheelSnap(key); return; }
+          var targetIdx = Math.round((col.el.scrollTop + Math.sign(vScroll) * items * WHEEL_ROW) / WHEEL_ROW);
+          var duration = Math.max(500, Math.min(1100, 450 + items * 18));
+          wheelAnimateTo(key, targetIdx * WHEEL_ROW, duration);
+        };
+        col.el.addEventListener('pointerup', function (ev) { endDrag(ev, false); });
+        col.el.addEventListener('pointercancel', function (ev) { endDrag(ev, true); });
       });
+    }
+    // সময় মোডে ঢুকলে বাছা/বর্তমান সময় মাঝখানে বসে।
+    function renderWheel() {
+      if (!calEls || !wheelCols) return;
+      ensureFormTime();
+      wheelSync = true;
+      wheelCols.h.el.scrollTop = (wheelCols.h.values.length + (formTime.h % 12)) * WHEEL_ROW;
+      wheelCols.m.el.scrollTop = (wheelCols.m.values.length + formTime.m) * WHEEL_ROW;
+      wheelCols.ap.el.scrollTop = (formTime.h >= 12 ? 1 : 0) * WHEEL_ROW;
+      wheelSync = false;
+      paintWheel();
+      updateCalTitle();
     }
     document.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape' && calEls && !calEls.bd.hidden) closeCalendar();
@@ -7945,15 +8105,24 @@
       if (syncMeta.pendingSync) schedulePush();
       else pullLatestOnLoad();
     });
+    // v110: অ্যাপে ফিরে এলেই ফরওয়ার্ড মিলিয়ে পর্দা হালনাগাদ —
+    // ব্যাকগ্রাউন্ডে থাকা অবস্থায় হিসাব বদলে থাকলেও (বা পুরনো
+    // সেশনে স্টেল হয়ে থাকলেও) কেটে ঢোকা ছাড়াই ঠিক ব্যালেন্স।
+    function bfRefreshOnReturn() {
+      if (bfReconcile()) { markChanged(); renderAll(); }
+    }
     document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) bfRefreshOnReturn();
       if (!document.hidden && !syncBusy && !syncMeta.pendingSync) pullLatestOnLoad();
     });
+    window.addEventListener('focus', bfRefreshOnReturn);
     // ব্যাক-ফরোয়ার্ড ক্যাশ থেকে পাতা ফিরে এলে init আবার চলে না —
     // মোবাইলে অ্যাপে ফিরে আসা অনেক সময় এমনই হয়। সেটাও রিফ্রেশের
     // মতোই ধরা হয়: সর্বশেষ ব্যাকআপ টেনে মেলানো হয়, অপাঠানো বদল
     // থাকলে পুশ হয়।
     window.addEventListener('pageshow', function (ev) {
       if (!ev.persisted) return;
+      bfRefreshOnReturn();
       if (syncMeta.pendingSync) { if (!syncBusy) schedulePush(); }
       else if (!syncBusy) pullLatestOnLoad();
     });
