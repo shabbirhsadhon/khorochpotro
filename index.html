@@ -1574,9 +1574,48 @@
       .lend-tile-opt.opt-perm { background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-sm); }
       .lend-tile-opt.opt-perm:hover { background: var(--primary-strong); }
       @media (prefers-reduced-motion: reduce) { .lend-tile-opts { transition: none; } }
+      /* ---------- v115: টেনে রিফ্রেশ (pull-to-refresh) ----------
+         ওপর থেকে টানলে সবুজ পিল-ইন্ডিকেটর নামে; ব্রাউজার/WebView-এর
+         নিজস্ব overscroll আভা যাতে এর সঙ্গে না লড়ে, root-এ
+         overscroll-behavior-y: contain (ভেতরের তালিকার স্ক্রল-চেইন
+         এতে বদলায় না, শুধু পেজের প্রান্তের আচরণ)। */
+      html, body { overscroll-behavior-y: contain; }
+      .ptr {
+        position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%;
+        z-index: 200; pointer-events: none; opacity: 0;
+        transform: translate(-50%, -56px);
+        -webkit-tap-highlight-color: transparent;
+      }
+      .ptr-pill {
+        display: flex; align-items: center; gap: 8px;
+        background: var(--surface); color: var(--primary-strong);
+        border: 1px solid var(--line); border-radius: 999px;
+        padding: 9px 16px 9px 12px; box-shadow: var(--shadow-md);
+        font-size: 14px; font-weight: 700; white-space: nowrap;
+      }
+      .ptr-icon { display: block; width: 18px; height: 18px; color: var(--primary); transition: transform .18s ease; }
+      .ptr.ready .ptr-icon { transform: rotate(180deg); }
+      .ptr-spinner {
+        display: none; width: 16px; height: 16px; border-radius: 50%;
+        border: 2.5px solid var(--primary-container); border-top-color: var(--primary);
+        animation: sync-spin .7s linear infinite;
+      }
+      .ptr.refreshing .ptr-icon { display: none; }
+      .ptr.refreshing .ptr-spinner { display: block; }
+      @media (prefers-reduced-motion: reduce) {
+        .ptr-icon { transition: none; }
+        .ptr-spinner { animation: none; }
+      }
 </style>
   </head>
   <body>
+    <div class="ptr" id="pullRefresh" aria-hidden="true">
+      <div class="ptr-pill">
+        <svg class="ptr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="4" x2="12" y2="19"></line><polyline points="5 12 12 19 19 12"></polyline></svg>
+        <span class="ptr-spinner" aria-hidden="true"></span>
+        <span id="pullRefreshLabel">আরও টানুন</span>
+      </div>
+    </div>
     <div class="wrap">
       <header class="top">
         <div>
@@ -8306,6 +8345,135 @@
       }
     }
 
+    /* ---------- v115: টেনে রিফ্রেশ (pull-to-refresh) ----------
+       অ্যাপ (WebView) আর মোবাইল ব্রাউজারে পেজের একদম ওপর থেকে
+       টেনে নামালে রিফ্রেশ। শুধু টাচে; ডেস্কটপ মাউস/হুইলে কিছুই
+       হয় না। রিফ্রেশে আগে fetch(cache:'reload') দিয়ে সার্ভার থেকে
+       টাটকা HTML এনে HTTP ক্যাশে বসানো হয়, তারপর reload — তাই
+       Pages-এর max-age ক্যাশে পুরনো সংস্করণ আটকে থাকে না, আর
+       URL-এ বাড়তি ?query জমে না। হিসাব localStorage-এই থাকে,
+       pendingSync থাকলে reload-এর পর init-এর bootRestore/
+       pullLatestOnLoad সেটা আবার পাঠানোর ব্যবস্থা করে। */
+    var PTR_THRESHOLD = 70;   // ইন্ডিকেটর এই পর্যন্ত নামলেই ছাড়লে রিফ্রেশ
+    var PTR_MAX = 108;        // টান যতই হোক ইন্ডিকেটর এর বেশি নামে না
+    var ptrState = 'idle';    // idle | tracking | pulling | refreshing
+    var ptrTouchId = null, ptrStartX = 0, ptrStartY = 0, ptrOffset = 0;
+    function ptrEl() { return document.getElementById('pullRefresh'); }
+    function ptrPaint(offset, animate) {
+      var el = ptrEl(); if (!el) return;
+      ptrOffset = offset;
+      el.style.transition = animate ? 'transform .28s cubic-bezier(.22,1,.36,1), opacity .28s ease' : 'none';
+      el.style.transform = 'translate(-50%, ' + (offset - 56) + 'px)';
+      el.style.opacity = String(Math.min(1, offset / 46));
+      var ready = offset >= PTR_THRESHOLD && ptrState !== 'refreshing';
+      el.classList.toggle('ready', ready);
+      var label = document.getElementById('pullRefreshLabel');
+      if (label && ptrState !== 'refreshing') {
+        label.textContent = ready ? 'ছেড়ে দিলে রিফ্রেশ হবে' : 'আরও টানুন';
+      }
+    }
+    function ptrReset(animate) {
+      if (ptrState === 'refreshing') return;
+      ptrState = 'idle'; ptrTouchId = null;
+      ptrPaint(0, animate !== false);
+    }
+    function ptrBlocked(target) {
+      if (document.body.classList.contains('modal-open')) return true;
+      if (document.querySelector('.modal-overlay:not([hidden]), #voicePopOverlay:not([hidden]), .cal-backdrop.open, .dd-panel.open')) return true;
+      if (window.visualViewport && window.visualViewport.scale > 1.01) return true;
+      if (!target || !target.closest) return true;
+      if (target.closest('input, textarea, select, [contenteditable="true"], .wheel-col, .cal-backdrop, .modal-overlay, .voice-pop-overlay, .dd-panel, #entryList, .fab, .ptr')) return true;
+      // ভেতরের স্ক্রলযোগ্য অংশ মাঝপথে থাকলে টানটা তারই
+      var node = target;
+      while (node && node !== document.body) {
+        if (node.scrollHeight > node.clientHeight + 2 && node.scrollTop > 0) {
+          var oy = window.getComputedStyle(node).overflowY;
+          if (oy === 'auto' || oy === 'scroll') return true;
+        }
+        node = node.parentElement;
+      }
+      return false;
+    }
+    function ptrDoRefresh() {
+      ptrState = 'refreshing';
+      var el = ptrEl();
+      if (el) {
+        el.classList.add('refreshing');
+        el.classList.remove('ready');
+        var label = document.getElementById('pullRefreshLabel');
+        if (label) label.textContent = 'রিফ্রেশ হচ্ছে…';
+      }
+      ptrPaint(PTR_THRESHOLD + 6, true);
+      try { saveLocal(); } catch (e) {}
+      var done = false;
+      function reloadNow() {
+        if (done) return; done = true;
+        window.location.reload();
+      }
+      if ((location.protocol === 'http:' || location.protocol === 'https:') && window.fetch) {
+        try {
+          var p = fetch(location.href.split('#')[0], { cache: 'reload', credentials: 'same-origin' });
+          if (p && p.then) {
+            p.then(reloadNow, reloadNow);
+            setTimeout(reloadNow, 4000); // নেট ঝুললে অন্তত reload হোক
+            return;
+          }
+        } catch (e) {}
+      }
+      reloadNow();
+    }
+    function initPullRefresh() {
+      var wrap = document.querySelector('.wrap');
+      if (!wrap || !ptrEl()) return;
+      // .wrap-এ বাঁধা: document/body-তে বাঁধলে Chrome touchmove-কে
+      // জোর করে passive করে দেয়, তখন preventDefault চলে না।
+      wrap.addEventListener('touchstart', function (ev) {
+        if (ptrState === 'refreshing') return;
+        if (ev.touches.length !== 1) { ptrReset(); return; }
+        if ((window.scrollY || document.documentElement.scrollTop || 0) > 0) return;
+        if (ptrBlocked(ev.target)) return;
+        var t = ev.touches[0];
+        ptrState = 'tracking'; ptrTouchId = t.identifier;
+        ptrStartX = t.clientX; ptrStartY = t.clientY;
+      }, { passive: true });
+      wrap.addEventListener('touchmove', function (ev) {
+        if (ptrState !== 'tracking' && ptrState !== 'pulling') return;
+        if (ev.touches.length !== 1) { ptrReset(); return; }
+        var t = ev.touches[0];
+        if (t.identifier !== ptrTouchId) { ptrReset(); return; }
+        var dx = t.clientX - ptrStartX, dy = t.clientY - ptrStartY;
+        if (ptrState === 'tracking') {
+          if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) { ptrReset(false); return; } // পাশের সোয়াইপ
+          if (dy < -8) { ptrReset(false); return; } // ওপরে স্ক্রলের ইচ্ছে
+          if (dy <= 8) return;
+          if ((window.scrollY || document.documentElement.scrollTop || 0) > 0) { ptrReset(false); return; }
+          ptrState = 'pulling';
+        }
+        if (ev.cancelable) ev.preventDefault(); // পেজ স্ক্রল/overscroll আটকানো
+        // প্রতিরোধ-অনুভূতি: আঙুলের চেয়ে ইন্ডিকেটর ধীরে নামে
+        var offset = dy <= 0 ? 0 : Math.min(PTR_MAX, dy * 0.75);
+        ptrPaint(offset, false);
+      }, { passive: false });
+      function ptrEnd(ev) {
+        if (ptrState !== 'tracking' && ptrState !== 'pulling') return;
+        var wasPulling = ptrState === 'pulling';
+        var offset = ptrOffset;
+        ptrTouchId = null;
+        if (wasPulling && offset >= PTR_THRESHOLD && ev.type === 'touchend') {
+          ptrDoRefresh();
+        } else {
+          ptrState = 'idle';
+          ptrPaint(0, true); // সীমার আগে ছাড়লে স্প্রিং হয়ে ফেরত
+        }
+      }
+      wrap.addEventListener('touchend', ptrEnd, { passive: true });
+      wrap.addEventListener('touchcancel', ptrEnd, { passive: true });
+      window.__khorochPullRefresh = {
+        threshold: PTR_THRESHOLD,
+        getState: function () { return { state: ptrState, offset: ptrOffset }; }
+      };
+    }
+
     /* ---------- শুরু ---------- */
     function init() {
       var now = new Date();
@@ -8337,6 +8505,7 @@
       enhanceSelect(els.typeFilter);
       enhanceSelect(els.periodFilter);
       bootRestore();
+      initPullRefresh();
     }
     init();
 
