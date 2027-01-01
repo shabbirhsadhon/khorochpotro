@@ -3703,7 +3703,11 @@
       return e;
     }
     function removeEntry(id) {
+      var removed = findEntry(id);
       state.entries = state.entries.filter(function (e) { return e.id !== id; });
+      // ফরওয়ার্ড এন্ট্রি হাতে মুছলে সিদ্ধান্ত 'no' — bfReconcile
+      // সেটাকে আর ফিরিয়ে আনবে না (v109)
+      if (removed && removed.bf === true) bfSetDecision(monthOf(removed.date), 'no');
       if (state.editingId === id) cancelEdit();
       markChanged();
       renderAll();
@@ -3792,7 +3796,7 @@
       return d;
     }
     function bfGetDecision(ym) {
-      try { var v = localStorage.getItem(BF_DECISION_PREFIX + ym); return (v === 'yes' || v === 'no') ? v : null; } catch (e) { return null; }
+      try { var v = localStorage.getItem(BF_DECISION_PREFIX + ym); return (v === 'yes' || v === 'no' || v === 'auto') ? v : null; } catch (e) { return null; }
     }
     function bfSetDecision(ym, v) {
       try { localStorage.setItem(BF_DECISION_PREFIX + ym, v); } catch (e) {}
@@ -3805,6 +3809,78 @@
       var cutoff = prevYm + '-' + pad2(daysInMonth(prevYm));
       var list = filterBy(state.entries, function (e) { return e.date <= cutoff && !e.bf; });
       return sumEntries(list, 'income') - sumEntries(list, 'expense');
+    }
+    // v109: ফরওয়ার্ড এন্ট্রির অঙ্ক আগের মাসের অবশিষ্ট ব্যালান্সের
+    // সঙ্গে সবসময় মিলিয়ে রাখা হয়। ১ তারিখে হ্যাঁ চাপার পর আগের
+    // মাসে পেছনের তারিখের এন্ট্রি যোগ/সম্পাদনা/মোছা হলে (যেমন
+    // ৩১ তারিখের ভুলে যাওয়া খরচ ১ তারিখে মনে পড়ে যোগ করা)
+    // আগের মাসের ব্যালান্স বদলায় — ফরওয়ার্ডের অঙ্কও সঙ্গে সঙ্গে
+    // বদলে যায়। অবশিষ্ট ০ বা ঋণাত্মক হলে ফরওয়ার্ড এন্ট্রি সরে
+    // যায় (ভুয়া টাকা থাকে না) আর সিদ্ধান্ত 'auto' হয়ে থাকে:
+    // টাইল আবার আসে না, কিন্তু অবশিষ্ট আবার ধনাত্মক হলে এন্ট্রিটা
+    // নিজে নিজেই ফিরে আসে। হাতে মুছে ফেললে সিদ্ধান্ত 'no' হয়
+    // (removeEntry) — সেটা আর ফেরে না। এক মাসে একটার বেশি
+    // ফরওয়ার্ড থাকলে বাড়তিগুলো সরে যায়। বদল না হলে কিছুই
+    // লেখা হয় না, তাই সিঙ্কের বাড়তি ঘূর্ণিও নেই। সব বদলের
+    // পথেই (যোগ/সম্পাদনা/মোছা/ধার দেনা/মার্জ/রিস্টোর/অ্যাপ
+    // খোলা) এটা ডাকা হয়।
+    function bfReconcile() {
+      var changed = false;
+      var byMonth = {};
+      state.entries.forEach(function (e) {
+        if (e.bf === true) {
+          var ym = monthOf(e.date);
+          (byMonth[ym] = byMonth[ym] || []).push(e);
+        }
+      });
+      Object.keys(byMonth).forEach(function (ym) {
+        var list = byMonth[ym].slice().sort(function (a, b) { return a.id - b.id; });
+        var closing = bfClosingBalance(shiftMonth(ym, -1));
+        if (closing > 0) {
+          var keep = list[0];
+          if (keep.type !== 'income' || keep.poisha !== closing || keep.category !== 'অন্যান্য' ||
+              keep.desc !== 'Balance Forward' || keep.date !== ym + '-01') {
+            keep.type = 'income'; keep.poisha = closing; keep.category = 'অন্যান্য';
+            keep.desc = 'Balance Forward'; keep.date = ym + '-01';
+            changed = true;
+          }
+          if (list.length > 1) {
+            var dupIds = {};
+            list.slice(1).forEach(function (e) { dupIds[e.id] = true; });
+            state.entries = state.entries.filter(function (e) { return !dupIds[e.id]; });
+            changed = true;
+          }
+          var dec = bfGetDecision(ym);
+          if (dec === 'auto' || dec === 'no') bfSetDecision(ym, 'yes');
+        } else {
+          var ids = {};
+          list.forEach(function (e) { ids[e.id] = true; });
+          state.entries = state.entries.filter(function (e) { return !ids[e.id]; });
+          bfSetDecision(ym, 'auto');
+          changed = true;
+        }
+      });
+      // 'auto' মাসে অবশিষ্ট আবার ধনাত্মক হলে ফরওয়ার্ড ফিরে আসে
+      try {
+        var autoMonths = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf(BF_DECISION_PREFIX) === 0 && localStorage.getItem(k) === 'auto') {
+            autoMonths.push(k.slice(BF_DECISION_PREFIX.length));
+          }
+        }
+        autoMonths.forEach(function (ym) {
+          if (!/^\d{4}-\d{2}$/.test(ym)) return;
+          if (state.entries.some(function (e) { return e.bf === true && monthOf(e.date) === ym; })) return;
+          var closing = bfClosingBalance(shiftMonth(ym, -1));
+          if (closing > 0) {
+            state.entries.push({ id: state.nextId++, type: 'income', poisha: closing, category: 'অন্যান্য', desc: 'Balance Forward', date: ym + '-01', createdAt: Date.now(), bf: true });
+            bfSetDecision(ym, 'yes');
+            changed = true;
+          }
+        });
+      } catch (e) {}
+      return changed;
     }
     function bfPrevLabel(prevYm) {
       var p = String(prevYm).split('-');
@@ -3839,7 +3915,8 @@
       if (!els.bfFlip || !els.bfForward) return;
       var info = bfEligibility();
       if (!info.ok) { if (bfShown) bfFlipBack(); return; }
-      if (bfShown || bfFlipTimer) return;
+      if (bfShown) { bfSetTile(info); return; }
+      if (bfFlipTimer) return;
       bfSetTile(info);
       els.bfForward.hidden = false;
       // ব্যালান্স মুখটা আগে দেখিয়ে তারপর উল্টানো — ফ্লিপটা চোখে পড়ে
@@ -5262,6 +5339,9 @@
     function startEdit(id) {
       var e = findEntry(id);
       if (!e) return;
+      // ফরওয়ার্ডের অঙ্ক আগের মাসের হিসাব থেকে নিজে নিজে বসে —
+      // হাতে সম্পাদনা করা যায় না (v109)
+      if (e.bf === true) { showToast('Balance Forward এন্ট্রি সম্পাদনা করা যায় না — আগের মাসের হিসাব বদলালে এটা নিজে নিজেই ঠিক হয়ে যাবে'); return; }
       state.editingId = id;
       setFormType(e.type);
       els.categorySelect.value = e.category;
@@ -7391,6 +7471,7 @@
 
     // প্রতিটি বদলের (যোগ/সম্পাদনা/মোছা/বাজেট/আমদানি) পর ডাকা হয়
     function markChanged() {
+      bfReconcile();
       syncMeta.updatedAt = new Date().toISOString();
       syncMeta.pendingSync = true;
       saveLocal();
@@ -7553,6 +7634,7 @@
         if (local && (local.type !== re.type || local.poisha !== re.poisha || local.date !== re.date || local.category !== re.category || local.desc !== re.desc)) {
           var ce = { id: state.nextId++, type: re.type, poisha: re.poisha, category: re.category, desc: re.desc, date: re.date };
           if (re.createdAt) ce.createdAt = re.createdAt;
+          if (re.bf) ce.bf = true;
           state.entries.push(ce);
           changed = true;
         }
@@ -7667,6 +7749,7 @@
         syncMeta.baseLoans = loanSnapshotMap(clean.lending);
         syncMeta.baseLoanIds = clean.lending.map(function (l) { return l.id; });
       }
+      if (bfReconcile()) changed = true;
       if (changed) {
         syncMeta.updatedAt = new Date().toISOString();
         syncMeta.pendingSync = true;
@@ -7707,9 +7790,12 @@
       syncMeta.pendingSync = false;
       syncMeta.lastSyncAt = new Date().toISOString();
       els.budgetInput.value = state.budgets[state.selectedMonth] ? budgetInputText(state.budgets[state.selectedMonth]) : '';
+      var bfFixed = bfReconcile();
+      if (bfFixed) { syncMeta.pendingSync = true; syncMeta.updatedAt = new Date().toISOString(); }
       saveLocal();
       renderAll();
       renderSyncStatus();
+      if (bfFixed) schedulePush();
     }
     function lockedMessage(locked) {
       if (locked === 'wrong') return 'পাসফ্রেজ মিলছে না — আগের পাসফ্রেজটাই বসান।';
@@ -8065,6 +8151,7 @@
       }).join('');
       initLending();
       loadLocal();
+      if (bfReconcile()) markChanged();
       els.budgetInput.value = state.budgets[state.selectedMonth] ? budgetInputText(state.budgets[state.selectedMonth]) : '';
       renderAll();
       startWeekRot();
