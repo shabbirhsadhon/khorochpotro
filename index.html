@@ -171,7 +171,7 @@
       .wrap { max-width: 1160px; margin: 0 auto; padding: 20px 16px 110px; }
 
       /* ---------- Header ---------- */
-      header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 8px 2px 18px; }
+      header.top { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 8px 2px 18px; }
       header.top h1 {
         font-family: "Atma", "Noto Sans Bengali", "Hind Siliguri", sans-serif;
         font-size: clamp(46px, 9vw, 68px); line-height: 1.35; margin: 0; font-weight: 600;
@@ -275,14 +275,15 @@
       }
       @media (prefers-color-scheme: dark) { .balance-card { background: #0a3828; color: #eafff3; } }
       .balance-card .lbl { font-size: 15px; opacity: .85; font-weight: 500; }
-      .balance-card .big { font-size: clamp(34px, 6vw, 48px); font-weight: 700; line-height: 1.15; margin-top: 2px; }
+      .balance-card .big { font-size: clamp(34px, 6vw, 48px); font-weight: 700; line-height: 1.15; margin-top: 2px; white-space: nowrap; overflow: hidden; height: calc(clamp(34px, 6vw, 48px) * 1.15); }
       .balance-card .sub { font-size: 14px; opacity: .85; margin-top: 4px; }
+      .balance-card > div:first-child { flex: 1 1 220px; min-width: 0; }
       .balance-side { display: flex; gap: 10px; flex-wrap: wrap; }
-      .balance-chip { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); border-radius: 12px; padding: 10px 16px; min-width: 128px; position: relative; overflow: hidden; }
-      .balance-chip .water-canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .7s ease, visibility 0s linear .7s; }
+      .balance-chip { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); border-radius: 12px; padding: 10px 16px; min-width: 128px; height: 74px; position: relative; overflow: hidden; contain: layout paint; isolation: isolate; }
+      .balance-chip .water-canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .7s ease, visibility 0s linear .7s; transform: translateZ(0); will-change: opacity; }
       .balance-chip .water-canvas.water-on { opacity: 1; visibility: visible; transition: opacity .25s ease; }
-      .balance-chip .c-lbl { font-size: 13px; opacity: .85; position: relative; z-index: 1; text-shadow: 0 1px 3px rgba(0,0,0,.35); }
-      .balance-chip .c-val { font-size: 20px; font-weight: 700; position: relative; z-index: 1; text-shadow: 0 1px 3px rgba(0,0,0,.35); }
+      .balance-chip .c-lbl { font-size: 13px; opacity: .85; position: relative; z-index: 1; white-space: nowrap; }
+      .balance-chip .c-val { font-size: 20px; font-weight: 700; line-height: 31px; white-space: nowrap; overflow: hidden; position: relative; z-index: 1; }
 
       /* ---------- ব্যালেন্স ফরওয়ার্ড (v101) ----------
          মাসের ১ তারিখে ব্যালান্স কার্ড উল্টে গিয়ে আগের মাসের
@@ -290,8 +291,10 @@
          গ্রিডের আইটেম (span 12) — ভেতরের সামনের মুখটাই (আসল
          ব্যালান্স কার্ড) কাঠামোর উচ্চতা ঠিক করে, পেছনের মুখটা
          absolute inset:0 বলে কাঠামোর মাপ কখনো বদলাতে পারে না। */
-      .bf-flip { grid-column: span 12; perspective: 1200px; }
-      .bf-flip-inner { position: relative; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.45, 0, .2, 1); }
+      .bf-flip { grid-column: span 12; }
+      .bf-flip.bf-3d { perspective: 1200px; }
+      .bf-flip-inner { position: relative; transition: transform .6s cubic-bezier(.45, 0, .2, 1); }
+      .bf-flip.bf-3d .bf-flip-inner { transform-style: preserve-3d; }
       .bf-flip.flipped .bf-flip-inner { transform: rotateY(180deg); }
       .bf-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
       .bf-face-back { transform: rotateY(180deg); }
@@ -317,7 +320,7 @@
       @media (min-width: 760px) { .stat { grid-column: span 3; } }
       .stat .s-lbl { font-size: 14px; color: var(--ink-2); font-weight: 500; display: flex; align-items: center; gap: 7px; }
       .stat .s-lbl .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
-      .stat .s-val { font-size: clamp(20px, 3.4vw, 26px); font-weight: 700; margin-top: 3px; }
+      .stat .s-val { font-size: clamp(20px, 3.4vw, 26px); font-weight: 700; margin-top: 3px; white-space: nowrap; overflow: hidden; height: calc(clamp(20px, 3.4vw, 26px) * 1.55); }
       .stat .s-sub { font-size: 13px; color: var(--ink-3); }
       /* v104: সপ্তাহের কার্ডের দ্বিতীয় লাইন ৫ সেকেন্ড পর পর ঘোরে —
          "এই সপ্তাহের জমা" ↔ "এই সপ্তাহের বাকি দিন"। কনটেইনারের
@@ -838,6 +841,7 @@
         display: flex; align-items: flex-start; gap: 12px; padding: 16px; border: 1px solid var(--line);
         border-radius: 12px; margin-bottom: 8px; background: var(--surface); transition: box-shadow .15s;
       }
+      .entry.cv { content-visibility: auto; contain-intrinsic-size: auto 76px; }
       .entry:hover { box-shadow: var(--shadow-sm); }
       .entry .e-ico { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; }
       .entry .e-ico svg { width: 21px; height: 21px; }
@@ -929,7 +933,7 @@
         position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 90px);
         z-index: 60; background: #1c2b24; color: #eafff3; border-radius: 14px; padding: 12px 16px;
         display: flex; align-items: center; gap: 14px; box-shadow: var(--shadow-md); font-size: 15px;
-        max-width: min(92vw, 480px); transition: transform .25s ease; opacity: 0;
+        max-width: min(92vw, 480px); transition: transform .25s ease, opacity .25s ease; opacity: 0;
       }
       @media (prefers-color-scheme: dark) { #toast { background: #e6f0ea; color: #14201b; } }
       #toast.show { transform: translate(-50%, 0); opacity: 1; }
@@ -957,6 +961,56 @@
       }
       .fab.syncfail, .mic-btn.syncfail { background: var(--expense); color: var(--on-primary); }
       .fab.syncwait, .mic-btn.syncwait { background: var(--amber); color: var(--on-primary); }
+      /* ---------- v139: অফলাইন মোড ----------
+         নেট না থাকলে হেডারের ওপরে ডানদিকে, নামের পাশে লাল
+         "অফলাইন" ব্যাজ (absolute — আসা-যাওয়ায় লেআউট নড়ে না),
+         আর মাইক বোতামের মুখে wifi-off চিহ্ন (নিজের আঁকা SVG):
+         ঢেউগুলো একে একে জ্বলে-নেভে, কাটা দাগটা আঁকা হয়ে ওঠে।
+         সিঙ্কের মুখ (চক্র/টিক/ক্রস) এলে সেটাই ওপরে থাকে। */
+      .offline-badge {
+        position: absolute; top: 22px; right: 2px; z-index: 5;
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 3px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 700;
+        color: #fff; background: #d92d20; letter-spacing: .02em;
+        white-space: nowrap;
+      }
+      .offline-badge[hidden] { display: none; }
+      .offline-badge::before {
+        content: ''; width: 8px; height: 8px; border-radius: 50%;
+        background: #fff; animation: offline-dot 1.6s ease-in-out infinite;
+      }
+      @keyframes offline-dot { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+      .ico-offline {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        opacity: 0; transform: scale(.35) rotate(-50deg); pointer-events: none;
+        transition: opacity .3s ease, transform .38s cubic-bezier(.34, 1.45, .64, 1);
+      }
+      .fab.offline-mode, .mic-btn.offline-mode { background: #d92d20; color: #fff; }
+      .offline-mode .ico-mic { opacity: 0; transform: scale(.35) rotate(50deg); }
+      .offline-mode .ico-offline { opacity: 1; transform: scale(1) rotate(0deg); }
+      .syncing .ico-offline, .synced .ico-offline, .syncfail .ico-offline, .syncwait .ico-offline {
+        opacity: 0; transform: scale(.35) rotate(-50deg);
+      }
+      .ico-offline svg { width: 34px; height: 34px; overflow: visible; }
+      .mic-btn .ico-offline svg { width: 44px; height: 44px; }
+      .offline-mode .ico-offline .wo-arc { animation: wo-arc 1.8s ease-in-out 1 forwards; }
+      .ico-offline .wo-arc2 { animation-delay: .25s; }
+      .ico-offline .wo-arc3 { animation-delay: .5s; }
+      @keyframes wo-arc { 0% { opacity: .3; } 45%, 100% { opacity: 1; } }
+      .ico-offline .wo-slash { stroke-dasharray: 34; stroke-dashoffset: 0; }
+      .offline-mode .ico-offline .wo-slash {
+        stroke-dashoffset: 34;
+        animation: wo-slash 1.8s ease-in-out 1 forwards;
+      }
+      @keyframes wo-slash {
+        0% { stroke-dashoffset: 34; }
+        35%, 100% { stroke-dashoffset: 0; }
+      }
+      .offline-mode .ico-offline .wo-dot { animation: wo-arc 1.8s ease-in-out 1 forwards; animation-delay: .75s; }
+      @media (prefers-reduced-motion: reduce) {
+        .offline-badge::before, .ico-offline .wo-arc, .ico-offline .wo-dot { animation: none; opacity: 1; }
+        .ico-offline .wo-slash { animation: none; stroke-dashoffset: 0; }
+      }
       .sync-spinner {
         display: block; width: 46%; height: 46%; border-radius: 50%;
         border: 3.5px solid currentColor; border-top-color: transparent;
@@ -1022,6 +1076,10 @@
       .restore-overlay.run .restore-loading path {
         animation: restore-loading-draw 1.6s cubic-bezier(.45,0,.35,1) infinite;
       }
+      /* v141: নেট না থাকলে লোডিংয়ের লাইন লাল, অনলাইনে সবুজই */
+      .restore-overlay.offline .restore-loading stop { stop-color: #d92d20 !important; }
+      .restore-overlay.offline .restore-loading stop:first-child { stop-color: #ff6b5e !important; }
+      .restore-overlay.offline .restore-loading stop:last-child { stop-color: #a51d14 !important; }
       @keyframes restore-loading-draw {
         0% { stroke-dasharray: 0 100; opacity: 1; }
         86% { stroke-dasharray: 100 0; opacity: 1; }
@@ -2115,6 +2173,7 @@
         <div>
           <h1>খরচপত্র</h1>
           <p class="today-line date-rot" id="todayLine"><span class="dr-day" id="todayDayTxt"></span><span class="dr-slot"><span class="dr-txt dr-on" id="todayDateTxt"></span><span class="dr-txt" id="todayDateTxt2" aria-hidden="true"></span></span></p>
+          <span class="offline-badge" id="offlineBadge" role="status" hidden>অফলাইন</span>
         </div>
         <!-- সিঙ্কের অবস্থা আলাদা চিপে নয় — নিচের মাইক বোতামেই টিক/ক্রস হয়ে দেখায় -->
       </header>
@@ -2474,6 +2533,7 @@
 
     <button class="fab" id="fabBtn" type="button" aria-label="কণ্ঠ দিয়ে এন্ট্রি যোগ করুন">
       <span class="ico-mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></span>
+<span class="ico-offline" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path class="wo-arc wo-arc3" d="M2.5 9a15 15 0 0 1 5-3.6"/><path class="wo-arc wo-arc3" d="M16.5 5.4a15 15 0 0 1 5 3.6"/><path class="wo-arc wo-arc2" d="M5.5 12.5a10 10 0 0 1 3.2-2.2"/><path class="wo-arc wo-arc2" d="M15.3 10.3a10 10 0 0 1 3.2 2.2"/><path class="wo-arc" d="M8.7 15.8a5 5 0 0 1 6.6 0"/><circle class="wo-dot" cx="12" cy="19.4" r="1.15" fill="currentColor" stroke="none"/><line class="wo-slash" x1="3" y1="3" x2="21" y2="21"/></svg></span>
       <span class="ico-sync" id="fabSyncIcon" aria-hidden="true"></span>
       <span class="visually-hidden" id="fabSyncText" role="status" aria-live="polite"></span>
     </button>
@@ -2490,6 +2550,7 @@
               ভয়েস টাইপিং</h2>
 <button class="mic-btn" id="micBtn" type="button" aria-label="কণ্ঠ দিয়ে এন্ট্রি শুরু করুন">
               <span class="ico-mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></span>
+              <span class="ico-offline" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path class="wo-arc wo-arc3" d="M2.5 9a15 15 0 0 1 5-3.6"/><path class="wo-arc wo-arc3" d="M16.5 5.4a15 15 0 0 1 5 3.6"/><path class="wo-arc wo-arc2" d="M5.5 12.5a10 10 0 0 1 3.2-2.2"/><path class="wo-arc wo-arc2" d="M15.3 10.3a10 10 0 0 1 3.2 2.2"/><path class="wo-arc" d="M8.7 15.8a5 5 0 0 1 6.6 0"/><circle class="wo-dot" cx="12" cy="19.4" r="1.15" fill="currentColor" stroke="none"/><line class="wo-slash" x1="3" y1="3" x2="21" y2="21"/></svg></span>
               <span class="ico-sync" id="micSyncIcon" aria-hidden="true"></span>
             </button>
             <div class="voice-status" id="voiceStatus">শুরু করতে মাইক বাটনে চাপ দিন</div>
@@ -2623,7 +2684,13 @@
           if (sb) sb.textContent = 'একটু অপেক্ষা করুন';
         }
       } catch (e) {}
-      if (o) o.classList.add('run');
+      if (o) {
+        o.classList.add('run');
+        var paintNet = function () { o.classList.toggle('offline', !navigator.onLine); };
+        paintNet();
+        window.addEventListener('offline', paintNet);
+        window.addEventListener('online', paintNet);
+      }
       setTimeout(function () { ready = true; schedule(); }, CAP);
       setTimeout(reveal, 5500);
     })();
@@ -3097,7 +3164,7 @@
      'searchInput', 'periodFilter', 'typeFilter', 'catFilter', 'entryList', 'listFooter', 'shownCount', 'shownIncome',
      'shownExpense', 'micBtn', 'fabBtn', 'voiceStatus', 'voiceLive',
      'voiceLiveText', 'voiceDetected', 'toast', 'voiceNotice', 'micEnableBtn', 'voiceSlot',
-     'fabSyncIcon', 'fabSyncText', 'micSyncIcon', 'restoreOverlay',
+     'fabSyncIcon', 'fabSyncText', 'micSyncIcon', 'offlineBadge', 'restoreOverlay',
      'parserModelVersion', 'parserModelStatus', 'parserModelBtn',
      'ghTokenInput', 'ghTokenSaveBtn', 'ghTokenClearBtn', 'ghTokenStatus',
      'ghPassInput', 'ghPassSaveBtn', 'ghPassClearBtn', 'ghPassStatus', 'ghSyncStatus', 'ghStatus',
@@ -3117,7 +3184,7 @@
        v119" আকারে দেখায় (GitHub Profile লিংক সরানো হয়েছে)।
        পরের বিল্ডে শুধু এই
        এক জায়গায় বদলালেই হবে। */
-    var APP_VERSION = 'v1.2.1';
+    var APP_VERSION = 'v1.2.2';
     if (els.appVersion) els.appVersion.textContent = APP_VERSION;
 
     /* ---------- মোবাইলে যোগ করার পর পেজের প্রথমে ----------
@@ -4483,9 +4550,9 @@
       for (i = 0; i < WATER_POINTS; i++) { wave.push(0); vel.push(0); }
       return { key: key, chip: $(chipId), canvas: $(canvasId), valEl: valEl,
         target: null, shown: 0, level: 0, pending: 0, queue: 0, expect: 0,
-        active: null, bits: [], rings: [], jobs: [], wave: wave, vel: vel,
+        active: null, bits: [], rings: [], jobs: [], wave: wave, vel: vel, cw: 0, ch: 0,
         counting: false, inView: true, visible: false, fading: false,
-        fadeTimer: 0, hideTimer: 0 };
+        fadeTimer: 0, hideTimer: 0, ctx: null };
     }
     var waterBoxes = [
       waterMakeBox('income', 'incomeChip', 'incomeWater', els.totalIncomeVal),
@@ -4498,8 +4565,13 @@
       var used = (box.shown / 100) / WATER_LIMIT;
       return used >= 0.8 ? '230,60,60' : used >= 0.5 ? '230,140,30' : '230,100,90';
     }
-    function waterW(box) { return box.canvas ? box.canvas.clientWidth : 0; }
-    function waterH(box) { return box.canvas ? box.canvas.clientHeight : 0; }
+    // v144: ক্যানভাসের মাপ ক্যাশে — প্রতি ফ্রেমে clientWidth পড়লে
+    // জোর করে লেআউট হিসাব হয়, স্ক্রলের সঙ্গে মিলে গ্লিচ করে
+    function waterMeasure(box) {
+      if (box.canvas) { box.cw = box.canvas.clientWidth; box.ch = box.canvas.clientHeight; }
+    }
+    function waterW(box) { if (!box.cw) waterMeasure(box); return box.cw || 0; }
+    function waterH(box) { if (!box.ch) waterMeasure(box); return box.ch || 0; }
     function waterSurface(box) {
       var h = waterH(box);
       return h - 5 - Math.min(1, Math.max(0, box.level)) * (h - 2);
@@ -4521,12 +4593,53 @@
       }
     }
     function waterGoal(box) { return box.target - box.pending; }
-    function waterUpdateTexts(flash) {
+    // v141: বড় অঙ্ক এক লাইনে — জায়গা ধরলে স্বাভাবিক ফন্টই থাকে,
+    // না ধরলেই আনুপাতিক ছোট হয়। reserve = শেষ অঙ্ক, যাতে গোনার
+    // মাঝপথে ফন্ট বড়-ছোট হয়ে ঝাঁকি না দেয়
+    function fitMoneyText(el, maxSize, reserve) {
+      if (!el) return;
+      var avail = el.clientWidth;
+      if (!(avail > 0)) return;
+      var txt = reserve || el.textContent || '';
+      var w = 0;
+      try {
+        var cv = fitMoneyText._cv || (fitMoneyText._cv = document.createElement('canvas').getContext('2d'));
+        var cs = window.getComputedStyle(el);
+        cv.font = cs.fontWeight + ' ' + maxSize + 'px ' + cs.fontFamily;
+        w = cv.measureText(txt).width;
+      } catch (e) { w = 0; }
+      if (w > avail) {
+        var size = Math.max(11, Math.floor(maxSize * (avail - 4) / (w * 1.04) * 10) / 10);
+        if (el.style.fontSize !== size + 'px') el.style.fontSize = size + 'px';
+      } else if (el.style.fontSize) el.style.fontSize = '';
+    }
+    function fitAllMoney() {
       waterBoxes.forEach(function (box) {
-        var txt = fmtMoney(box.shown);
+        fitMoneyText(box.valEl, 20, fmtMoney(box.target === null ? box.shown : box.target));
+      });
+      var balTarget = (waterBoxes[0].target || 0) - (waterBoxes[1].target || 0);
+      fitMoneyText(els.balanceVal, Math.min(48, Math.max(34, window.innerWidth * 0.06)), fmtMoney(balTarget));
+      ['todayExpenseVal', 'weekExpenseVal', 'monthExpenseVal', 'avgDailyVal'].forEach(function (k) {
+        fitMoneyText(els[k], Math.min(26, Math.max(20, window.innerWidth * 0.034)));
+      });
+    }
+    var fitMoneyRaf = 0;
+    window.addEventListener('resize', function () {
+      if (fitMoneyRaf) return;
+      fitMoneyRaf = requestAnimationFrame(function () { fitMoneyRaf = 0; fitAllMoney(); });
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitAllMoney(); });
+    function waterUpdateTexts(flash, fit) {
+      // v144: গোনার মাঝপথে পুরো টাকায় দেখানো হয় — পয়সার দশমিক
+      // প্রতি ফ্রেমে বদলে ঝাঁকি দিত; শেষে হুবহু অঙ্কই বসে
+      var disp = waterBoxes.map(function (box) {
+        return box.counting ? Math.round(box.shown / 100) * 100 : box.shown;
+      });
+      waterBoxes.forEach(function (box, idx) {
+        var txt = fmtMoney(disp[idx]);
         if (box.valEl && box.valEl.textContent !== txt) box.valEl.textContent = txt;
       });
-      var balTxt = fmtMoney(waterBoxes[0].shown - waterBoxes[1].shown);
+      var balTxt = fmtMoney(disp[0] - disp[1]);
       if (els.balanceVal.textContent !== balTxt) {
         els.balanceVal.textContent = balTxt;
         if (flash) {
@@ -4535,6 +4648,8 @@
           els.balanceVal.classList.add('flash');
         }
       }
+      // v144: ফন্ট-ফিট শুধু মোট বদল/রিসাইজে, গোনার প্রতি টিকে নয়
+      if (fit) fitAllMoney();
     }
     function waterCancelDrop(box) {
       box.pending = 0; box.queue = 0; box.expect = 0;
@@ -4543,10 +4658,17 @@
     }
     // v138: পানি শুধু যোগের মুহূর্তে — প্রায় ২ সেকেন্ড পর পুরো
     // এফেক্ট মসৃণভাবে মিলিয়ে যায়, সবসময় থাকে না
+    function waterCtx(box) {
+      if (!box.ctx && box.canvas && box.canvas.getContext) {
+        try { box.ctx = box.canvas.getContext('2d', { desynchronized: true }); }
+        catch (e) { box.ctx = box.canvas.getContext('2d'); }
+      }
+      return box.ctx;
+    }
     function waterClearCanvas(box) {
       var c = box.canvas;
       if (!c) return;
-      var g = c.getContext && c.getContext('2d');
+      var g = waterCtx(box);
       if (g) g.clearRect(0, 0, c.width, c.height);
     }
     function waterHideNow(box) {
@@ -4558,7 +4680,11 @@
     }
     function waterShow(box) {
       if (box.hideTimer) { clearTimeout(box.hideTimer); box.hideTimer = 0; }
+      var wasVisible = box.visible;
       box.visible = true; box.fading = false;
+      // v145: দেখানোর আগেই প্রথম ফ্রেম আঁকা — খালি ক্যানভাসের
+      // এক ফ্রেমের ঝলক (ধূসর বক্স) যাতে না আসে
+      if (!wasVisible) waterPaint(box);
       if (box.canvas) box.canvas.classList.add('water-on');
       waterScheduleFade(box);
     }
@@ -4582,7 +4708,8 @@
         box.visible = false; box.fading = false;
         waterClearCanvas(box);
       }, 780);
-      waterStartLoop();
+      // v145: মিলিয়ে যাওয়ার সময় আঁকা বন্ধ — শেষ ফ্রেমটাই
+      // স্তর হিসেবে মিলিয়ে যায়, নিচে ঢেউ আবার আঁকা হয় না
     }
     // renderSummary থেকে: নির্বাচিত মাসের আসল মোট (পয়সা)
     function waterSetTotals(mInc, mExp) {
@@ -4613,9 +4740,9 @@
           box.level = Math.min(1, Math.max(0, (box.target / 100) / WATER_LIMIT));
         }
       });
-      waterUpdateTexts(flash);
+      waterUpdateTexts(flash, true);
       // v138: অলস অবস্থায় পানি নেই — শুধু এফেক্ট চললেই আঁকা/লুপ
-      if (waterBoxes.some(function (b) { return b.visible || b.fading; })) {
+      if (waterBoxes.some(function (b) { return b.visible && !b.fading; })) {
         waterPaintAll();
         waterStartLoop();
       }
@@ -4626,7 +4753,9 @@
       if (overlay && !overlay.hidden) return false;
       var r = box.chip.getBoundingClientRect();
       if (!r.width || !r.height) return false;
-      return r.bottom > 0 && r.top < (window.innerHeight || 0) &&
+      // v144: বক্স পুরোপুরি পর্দায় এলেই ফোঁটা — স্ক্রলের মাঝপথে
+      // আংশিক দেখা অবস্থায় শুরু হলে গ্লিচ মনে হতো
+      return r.top >= -2 && r.bottom <= (window.innerHeight || 0) + 2 &&
              r.right > 0 && r.left < (window.innerWidth || 0);
     }
     // নতুন এন্ট্রি যোগ হলে ডাকা হয় (এন্ট্রি আগেই সংরক্ষিত)
@@ -4736,15 +4865,17 @@
     }
     function waterPaint(box) {
       var c = box.canvas;
-      if (!c || (!box.visible && !box.fading)) return;
+      if (!c || !box.visible || box.fading) return;
       var w = waterW(box), h = waterH(box);
       if (!w || !h) return;
-      var ratio = window.devicePixelRatio || 1;
+      // v145: ফোনের ~3x DPR-এ পুরো ক্যানভাস আঁকা ভারী — 2x-এই
+      // পানির নরম আকৃতি একই দেখায়, আঁকার কাজ প্রায় অর্ধেক
+      var ratio = Math.min(2, window.devicePixelRatio || 1);
       if (c.width !== Math.round(w * ratio) || c.height !== Math.round(h * ratio)) {
         c.width = Math.round(w * ratio);
         c.height = Math.round(h * ratio);
       }
-      var g = c.getContext('2d');
+      var g = waterCtx(box);
       if (!g) return;
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
       g.clearRect(0, 0, w, h);
@@ -4792,9 +4923,6 @@
         g.font = 'bold 11px sans-serif';
         g.textAlign = 'right';
         var label = '+' + fmtMoney(d.amount).replace('৳ ', '');
-        g.lineWidth = 3;
-        g.strokeStyle = 'rgba(0,0,0,.35)';
-        g.strokeText(label, w - 8, h - 6);
         g.fillStyle = '#fff';
         g.fillText(label, w - 8, h - 6);
       }
@@ -4802,7 +4930,7 @@
     function waterPaintAll() { waterBoxes.forEach(waterPaint); }
     function waterBusy() {
       return waterBoxes.some(function (box) {
-        return box.fading || box.active || box.bits.length || box.rings.length ||
+        return box.active || box.bits.length || box.rings.length ||
           box.jobs.length || box.counting ||
           Math.abs(Math.min(1, Math.max(0, (box.shown / 100) / WATER_LIMIT)) - box.level) > 0.001;
       });
@@ -4812,10 +4940,12 @@
       if (document.hidden || waterReduced()) { waterLast = 0; waterAcc = 0; return; }
       waterAcc += Math.min(50, time - (waterLast || time));
       waterLast = time;
-      while (waterAcc >= 16.7) { waterTick(); waterAcc -= 16.7; }
-      waterPaintAll();
+      var ticked = false;
+      while (waterAcc >= 16.7) { waterTick(); waterAcc -= 16.7; ticked = true; }
+      // v145: টিক না হলে আঁকা নয় — 120Hz পর্দায় অর্ধেক আঁকা বাদ
+      if (ticked) waterPaintAll();
       // v138: অলস ঢেউ নেই — এফেক্ট দৃশ্যমান থাকলেই লুপ চলে
-      var anyVisible = waterBoxes.some(function (box) { return box.visible || box.fading; });
+      var anyVisible = waterBoxes.some(function (box) { return box.visible && !box.fading; });
       if (waterBusy() || anyVisible) {
         waterRaf = requestAnimationFrame(waterFrame);
       } else {
@@ -4837,9 +4967,20 @@
       }
     });
     window.addEventListener('resize', function () {
-      waterBoxes.forEach(waterMaybeStart);
+      waterBoxes.forEach(function (box) { box.cw = 0; box.ch = 0; waterMaybeStart(box); });
       waterPaintAll(); waterStartLoop();
     });
+    // v144: স্ক্রল করে বক্স পুরো পর্দায় এলে অপেক্ষমাণ ফোঁটা শুরু
+    var waterScrollRaf = 0;
+    window.addEventListener('scroll', function () {
+      if (waterScrollRaf) return;
+      if (!waterBoxes.some(function (b) { return b.queue > 0; })) return;
+      waterScrollRaf = requestAnimationFrame(function () {
+        waterScrollRaf = 0;
+        waterBoxes.forEach(waterMaybeStart);
+        waterStartLoop();
+      });
+    }, { passive: true });
     // ভয়েস পপআপ বন্ধ হলেই অপেক্ষমাণ ফোঁটা শুরু (পর্দায় থাকলে)
     if (window.MutationObserver) {
       var waterOverlay = $('voicePopOverlay');
@@ -4859,7 +5000,7 @@
         });
         waterBoxes.forEach(waterMaybeStart);
         waterStartLoop();
-      }, { threshold: 0.05 });
+      }, { threshold: [0.05, 0.95] });
       waterBoxes.forEach(function (box) { if (box.chip) waterIO.observe(box.chip); });
     }
     if (window.matchMedia) {
@@ -4937,6 +5078,7 @@
       var bal = sumEntries(curList, 'income') - sumEntries(curList, 'expense');
       var maxDaily = (daysLeft > 0 && bal > 0) ? Math.round(bal / daysLeft) : 0;
       els.avgDailyVal.textContent = fmtMoney(maxDaily);
+      fitAllMoney();
       els.avgDailySub.textContent = daysLeft > 0
         ? 'বাকি ' + bnInt(daysLeft) + ' দিন'
         : 'আজ মাসের শেষ দিন';
@@ -5078,7 +5220,13 @@
       if (!els.bfFlip) return;
       els.bfFlip.classList.remove('flipped');
       bfShown = false;
-      setTimeout(function () { if (!bfShown && els.bfForward) els.bfForward.hidden = true; }, 650);
+      // v145: ফ্লিপ শেষ হলেই 3D স্তর ছেড়ে সাধারণ কার্ডে ফেরা
+      setTimeout(function () {
+        if (!bfShown) {
+          if (els.bfForward) els.bfForward.hidden = true;
+          els.bfFlip.classList.remove('bf-3d');
+        }
+      }, 650);
     }
     function bfCheck() {
       if (!els.bfFlip || !els.bfForward) return;
@@ -5094,6 +5242,9 @@
         var again = bfEligibility();
         if (!again.ok) return;
         bfSetTile(again);
+        els.bfFlip.classList.add('bf-3d');
+        // 3D স্তর চালু হওয়ার পরের ফ্রেমে ফ্লিপ, যাতে অ্যানিমেশন ধরে
+        void els.bfFlip.offsetWidth;
         els.bfFlip.classList.add('flipped');
         bfShown = true;
       }, 600);
@@ -5761,7 +5912,7 @@
       }
       var groupsHtml = '';
       var groupOpen = false;
-      list.forEach(function (e) {
+      list.forEach(function (e, eIdx) {
         if (e.date !== curDay) {
           if (groupOpen) groupsHtml += '</div>';
           curDay = e.date;
@@ -5771,7 +5922,7 @@
           groupOpen = true;
         }
         var et = fmtEntryTime(e.createdAt);
-        groupsHtml += '<div class="entry ' + e.type + '">' +
+        groupsHtml += '<div class="entry ' + e.type + (eIdx >= 8 ? ' cv' : '') + '">' +
           '<span class="e-ico">' + (e.type === 'income' ? ICON_UP : ICON_DOWN) + '</span>' +
           '<div class="e-main"><div class="e-desc">' + escapeHtml(e.desc) + '</div>' +
           '<div class="e-meta"><span class="e-cat-ico" style="color:' + catColor(e.category) + '">' + catIcon(e.category) + '</span>' + escapeHtml(e.category) + ' · ' + metaDateTime(e.date, state.showEntryTime ? et : '') + '</div></div>' +
@@ -7174,7 +7325,7 @@
       if (isListening) { stopCurrentListening(); return; }
       // ভয়েস এখন শুধু অনলাইন রিকগনিশনে চলে — নেট না থাকলে মাইক
       // লাল হয়ে কাঁপে আর বার্তা দেখায়, রিকগনিশন শুরু হয় না।
-      if (!navigator.onLine) { showOfflineMicDenied(); return; }
+      if (isOffline()) { showOfflineMicDenied(); showToast('অফলাইনে ভয়েস চলবে না — হাতে লিখে এন্ট্রি যোগ করুন'); return; }
       var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (SR) { startOnlineRecognition(SR); return; }
       els.voiceDetected.className = 'voice-detected show warn';
@@ -7220,6 +7371,7 @@
     });
     els.fabBtn.addEventListener('click', function () {
       if (!syncFaceTap()) return;
+      if (isOffline()) { showToast('অফলাইনে ভয়েস চলবে না — হাতে লিখে এন্ট্রি যোগ করুন'); return; }
       openVoicePop(); // FAB চাপলে ভয়েস পপআপ মরফ করে খোলে
     });
 
@@ -8655,6 +8807,9 @@
         return res;
       }, function (err) {
         clearTimeout(timer);
+        // নেটের ব্যর্থতা চিহ্নিত — navigator.onLine মিথ্যে বললেও
+        // (নেট আছে দেখায়, আসলে নেই) অফলাইন মোড ধরতে পারে
+        try { err.isNetworkError = true; } catch (e) {}
         throw err;
       });
     }
@@ -8819,6 +8974,43 @@
     }
     function syncReady() { return !!(ghToken && ghPassphrase && cryptoOk); }
 
+    /* ---------- v139: অফলাইন মোড ----------
+       নেটের অবস্থা: navigator.onLine + online/offline ইভেন্ট +
+       fetch ব্যর্থতা (onLine মিথ্যে বলতে পারে)। অফলাইনে হেডারে
+       লাল "অফলাইন" ব্যাজ আর মাইকে wifi-off মুখ থাকে; এন্ট্রি
+       আগের মতোই লোকালে সেভ হয়, pendingSync-ই অফলাইন-বদলের
+       স্থায়ী চিহ্ন (রিলোডেও থাকে)। নেট ফিরলে pendingSync থাকলে
+       আগে আপলোড (attemptPush: সার্ভারের সঙ্গে তিন-পক্ষ মিলিয়ে
+       তারপর PUT — সার্ভারের নতুন ডেটা হারায় না), সফল হলেই
+       pendingSync মুছে সার্ভার থেকে লোড; না থাকলে স্বাভাবিক লোড। */
+    var offlineMode = !navigator.onLine;
+    var lastNetFailAt = 0;
+    function isOffline() { return offlineMode || !navigator.onLine; }
+    function updateOfflineUI() {
+      var off = isOffline();
+      if (els.offlineBadge) els.offlineBadge.hidden = !off;
+      [els.fabBtn, els.micBtn].forEach(function (b) {
+        if (!b) return;
+        b.classList.toggle('offline-mode', off);
+        if (off && !syncFaceMode) b.setAttribute('aria-label', 'অফলাইন — ভয়েস চলবে না');
+      });
+      if (!off) {
+        if (els.fabBtn && !syncFaceMode) els.fabBtn.setAttribute('aria-label', 'কণ্ঠ দিয়ে এন্ট্রি যোগ করুন');
+        if (els.micBtn && !syncFaceMode) els.micBtn.setAttribute('aria-label', 'কণ্ঠ দিয়ে এন্ট্রি শুরু করুন');
+      }
+    }
+    function setOfflineMode(off) {
+      var was = offlineMode;
+      offlineMode = !!off;
+      if (offlineMode) lastNetFailAt = Date.now();
+      updateOfflineUI();
+      if (was !== offlineMode) renderSyncStatus();
+    }
+    function noteNetFailure(err) {
+      if (err && (err.isNetworkError || !navigator.onLine)) setOfflineMode(true);
+    }
+    function noteNetSuccess() { if (offlineMode && navigator.onLine) setOfflineMode(false); }
+
     /* ---------- সিঙ্কের অবস্থা: মাইক বোতামের মুখেই ----------
        আলাদা চিপ নেই। কিছু আপলোড বা মোছা হলেই নিচে ডানদিকের মাইক
        FAB (আর প্যানেলের বড় মাইক বোতামটাও) সাময়িকভাবে বদলে যায়:
@@ -8848,8 +9040,8 @@
         if (kind) b.classList.add(SYNC_FACE_CLASS[kind]);
       });
       if (els.fabSyncText) els.fabSyncText.textContent = text || '';
-      if (els.fabBtn) els.fabBtn.setAttribute('aria-label', text || 'কণ্ঠ দিয়ে এন্ট্রি যোগ করুন');
-      if (els.micBtn) els.micBtn.setAttribute('aria-label', text || 'কণ্ঠ দিয়ে এন্ট্রি শুরু করুন');
+      if (els.fabBtn) els.fabBtn.setAttribute('aria-label', text || (isOffline() ? 'অফলাইন — ভয়েস চলবে না' : 'কণ্ঠ দিয়ে এন্ট্রি যোগ করুন'));
+      if (els.micBtn) els.micBtn.setAttribute('aria-label', text || (isOffline() ? 'অফলাইন — ভয়েস চলবে না' : 'কণ্ঠ দিয়ে এন্ট্রি শুরু করুন'));
     }
     function showSyncChip(kind, text, holdMs) {
       clearTimeout(syncChipTimer);
@@ -8886,16 +9078,21 @@
         msg = 'পাসফ্রেজ বসান — সিঙ্কের জন্য লাগবে';
       } else if (!cryptoOk) {
         msg = 'এনক্রিপশন চলছে না — অনলাইন লিংক থেকে খুলুন';
+      } else if (isOffline()) {
+        msg = syncMeta.pendingSync ? 'অফলাইন — বদল এই ডিভাইসে সেভ আছে, নেট এলেই আপলোড হবে' : 'অফলাইন — এই ডিভাইসের হিসাব দেখানো হচ্ছে';
       } else if (syncBusy) {
         msg = 'সিঙ্ক হচ্ছে';
       } else if (syncMeta.pendingSync) {
-        msg = navigator.onLine ? 'সিঙ্ক বাকি আছে' : 'নেট বন্ধ — নেট এলেই সিঙ্ক হবে';
+        msg = 'সিঙ্ক বাকি আছে';
       } else if (syncMeta.lastSyncAt) {
         msg = 'সিঙ্ক হয়েছে · ' + fmtBackupTime(syncMeta.lastSyncAt);
       } else {
         msg = 'সিঙ্ক চালু আছে';
       }
       els.ghSyncStatus.textContent = msg;
+      els.ghSyncStatus.style.color = isOffline() ? 'var(--expense)' : '';
+      els.ghSyncStatus.style.fontWeight = isOffline() ? '700' : '';
+      updateOfflineUI();
       refreshSyncChip();
       updatePlugIcon();
     }
@@ -8922,13 +9119,11 @@
       schedulePush();
       // বদল হলেই মাইক বোতামে চক্র ঘুরতে থাকে — সিঙ্ক শেষ হলে attemptPush
       // সেটাকে টিক বা লাল ক্রসে বদলে দেয়, ৫ সেকেন্ড পর আবার মাইক
-      if (syncReady()) {
-        if (navigator.onLine) showSyncChip('busy', 'সিঙ্ক হচ্ছে', 0);
-        else showSyncChip('wait', 'নেট নেই — নেট এলেই সিঙ্ক হবে', 5000);
-      }
+      if (syncReady() && !isOffline()) showSyncChip('busy', 'সিঙ্ক হচ্ছে', 0);
+      // অফলাইনে ঘড়ির মুখ নয় — wifi-off মুখ আর লাল ব্যাজই থাকে
     }
     function schedulePush() {
-      if (!syncReady()) { renderSyncStatus(); return; }
+      if (!syncReady() || isOffline()) { renderSyncStatus(); return; }
       clearTimeout(syncTimer);
       syncTimer = setTimeout(function () { attemptPush(); }, 1500);
     }
@@ -9280,9 +9475,17 @@
         saveLocal();
       });
     }
-    function attemptPush() {
-      if (syncBusy) return;
-      if (!syncReady() || !syncMeta.pendingSync || !navigator.onLine) { renderSyncStatus(); return; }
+    var pushWaiters = [];
+    function attemptPush(done) {
+      if (syncBusy) { if (done) pushWaiters.push(done); return; }
+      function finishPush(ok) {
+        if (done) { try { done(ok); } catch (e) {} }
+        var w = pushWaiters; pushWaiters = [];
+        w.forEach(function (d) { try { d(ok); } catch (e) {} });
+      }
+      if (!navigator.onLine) { setOfflineMode(true); renderSyncStatus(); finishPush(false); return; }
+      if (offlineMode && Date.now() - lastNetFailAt < 15000) { renderSyncStatus(); finishPush(false); return; }
+      if (!syncReady() || !syncMeta.pendingSync) { renderSyncStatus(); finishPush(false); return; }
       syncBusy = true;
       renderSyncStatus();
       showSyncChip('busy', 'সিঙ্ক হচ্ছে', 0);
@@ -9290,34 +9493,42 @@
         if (remote && remote.locked) {
           // পাসফ্রেজ না মেলা ব্যাকআপের উপর লেখা হয় না — সেটাই একমাত্র কপি হতে পারে
           syncBusy = false;
+          noteNetSuccess();
           ghSetStatus(lockedMessage(remote.locked));
           showSyncChip('error', 'পাসফ্রেজ মিলছে না — সিঙ্ক হয়নি', 5000);
           renderSyncStatus();
+          finishPush(false);
           return null;
         }
         if (remote && remote.data) {
           if (state.entries.length === 0 && !syncMeta.baseUpdatedAt && backupEntryCount(remote.data) > 0) {
             adoptRemote(remote);
             syncBusy = false;
+            noteNetSuccess();
             ghSetStatus('');
             showSyncChip('ok', 'সার্ভার থেকে ব্যাকআপ রিস্টোর হয়েছে', 5000);
             renderSyncStatus();
+            finishPush(true);
             return null;
           }
           mergeRemote(remote);
         }
         return pushBackup(remote ? remote.sha : null, false).then(function () {
           syncBusy = false;
+          noteNetSuccess();
           ghSetStatus('');
           // গিটহাবের PUT সফল হওয়ার পরেই এই টিক আসে — তার আগে নয়
           showSyncChip('ok', 'সব হিসাব সিঙ্ক হয়েছে · ' + fmtBackupTime(syncMeta.lastSyncAt), 5000);
           renderSyncStatus();
+          finishPush(true);
         });
       }).catch(function (err) {
         syncBusy = false;
+        noteNetFailure(err);
         ghSetStatus(err.message || 'সিঙ্ক হয়নি — পরে আবার চেষ্টা হবে');
-        showSyncChip('error', 'সিঙ্ক হয়নি — পরে আবার চেষ্টা হবে', 5000);
+        if (!isOffline()) showSyncChip('error', 'সিঙ্ক হয়নি — পরে আবার চেষ্টা হবে', 5000);
         renderSyncStatus();
+        finishPush(false);
       });
     }
     // প্রতিটি রিফ্রেশ/খোলায় (যেকোনো ডিভাইসে): সর্বশেষ ব্যাকআপ
@@ -9344,8 +9555,9 @@
         w.forEach(function (d) { try { d(outcome); } catch (e) {} });
       }
       renderSyncStatus();
-      if (!ghToken || !navigator.onLine || syncBusy) { finish('skipped'); return; }
+      if (!ghToken || isOffline() || syncBusy) { finish('skipped'); return; }
       ghFetchBackup().then(function (remote) {
+        noteNetSuccess();
         if (!remote) {
           // গিটহাবে এখনো ব্যাকআপ নেই — স্থানীয় হিসাব থাকলে সেটাই প্রথম ব্যাকআপ হবে
           if (state.entries.length > 0 && !syncMeta.pendingSync) {
@@ -9377,16 +9589,35 @@
         if (syncMeta.pendingSync) schedulePush();
         renderSyncStatus();
         finish(changed ? 'merged' : 'uptodate');
-      }).catch(function () {
+      }).catch(function (err) {
         // খোলার সময় টানা না গেলে স্থানীয় হিসাব দিয়েই চলে; বাকি সিঙ্ক পরে হবে
+        noteNetFailure(err);
         if (syncMeta.pendingSync) schedulePush();
         finish('failed');
       });
     }
+    // নেট ফিরলে/অনলাইনে খুললে: অফলাইন বদল (pendingSync) থাকলে
+    // আগে আপলোড, সফল হলেই সার্ভার থেকে লোড; না থাকলে স্বাভাবিক লোড।
+    // আপলোড ব্যর্থ হলে pendingSync থাকে — পরেরবার আবার চেষ্টা।
+    function reconnectSync(done) {
+      if (isOffline()) { if (done) done('skipped'); return; }
+      if (syncMeta.pendingSync && syncReady()) {
+        attemptPush(function (ok) {
+          if (ok) pullLatestOnLoad(done);
+          else if (done) done('failed');
+        });
+      } else pullLatestOnLoad(done);
+    }
     window.addEventListener('online', function () {
+      setOfflineMode(false);
       renderSyncStatus();
-      if (syncMeta.pendingSync) schedulePush();
-      else pullLatestOnLoad();
+      reconnectSync();
+    });
+    window.addEventListener('offline', function () {
+      clearTimeout(syncTimer);
+      setOfflineMode(true);
+      renderSyncStatus();
+      if (typeof stopCurrentListening === 'function') stopCurrentListening();
     });
     // v110: অ্যাপে ফিরে এলেই ফরওয়ার্ড মিলিয়ে পর্দা হালনাগাদ —
     // ব্যাকগ্রাউন্ডে থাকা অবস্থায় হিসাব বদলে থাকলেও (বা পুরনো
@@ -9396,7 +9627,7 @@
     }
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) bfRefreshOnReturn();
-      if (!document.hidden && !syncBusy && !syncMeta.pendingSync) pullLatestOnLoad();
+      if (!document.hidden && !syncBusy) reconnectSync();
     });
     window.addEventListener('focus', bfRefreshOnReturn);
     // ব্যাক-ফরোয়ার্ড ক্যাশ থেকে পাতা ফিরে এলে init আবার চলে না —
@@ -9406,8 +9637,7 @@
     window.addEventListener('pageshow', function (ev) {
       if (!ev.persisted) return;
       bfRefreshOnReturn();
-      if (syncMeta.pendingSync) { if (!syncBusy) schedulePush(); }
-      else if (!syncBusy) pullLatestOnLoad();
+      if (!syncBusy) reconnectSync();
     });
 
     /* ============================================================
@@ -9564,13 +9794,19 @@
     function bootRestore() {
       // v126: পর্দা সরানোর সিদ্ধান্ত boot gate-এর (চক্র শেষে);
       // এখানে শুধু রিস্টোর তৈরি কিনা জানানো হয়।
-      if (!ghToken || !ghPassphrase || !cryptoOk || !navigator.onLine) {
+      updateOfflineUI();
+      if (isOffline()) {
+        // অফলাইনে খোলা: সার্ভারের অপেক্ষা নয়, লোকাল হিসাবই সঙ্গে সঙ্গে
+        if (window.bootGateReady) bootGateReady();
+        return;
+      }
+      if (!ghToken || !ghPassphrase || !cryptoOk) {
         pullLatestOnLoad();
         if (window.bootGateReady) bootGateReady();
         return;
       }
       try {
-        pullLatestOnLoad(function (outcome) {
+        reconnectSync(function (outcome) {
           if (window.bootGateReady) bootGateReady();
           if (outcome === 'failed') showSyncChip('error', 'সার্ভার থেকে ব্যাকআপ আনা যায়নি — এই ডিভাইসের হিসাব দেখানো হচ্ছে', 5000);
         });
@@ -9761,6 +9997,11 @@
       initPullRefresh();
     }
     init();
+    window.__khorochOffline = function () {
+      return { offline: isOffline(), pendingSync: !!syncMeta.pendingSync,
+        badge: !!(els.offlineBadge && !els.offlineBadge.hidden),
+        fabOffline: !!(els.fabBtn && els.fabBtn.classList.contains('offline-mode')) };
+    };
 
     /* সার্ভিস ওয়ার্কার — GitHub Pages সাইটে Brave-এর Install
        অপশন ও অফলাইন চালুর জন্য লাগে (manifest.json-এর সঙ্গে
