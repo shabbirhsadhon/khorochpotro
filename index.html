@@ -982,8 +982,8 @@
          idle মুহূর্তে html.anim-ready বসলে তবেই চলা শুরু।
          পেজ লুকানো থাকলেও থামে (ব্যাটারি/CPU)। রিস্টোর লোডিং
          অ্যানিমেশনটা এর বাইরে — ওটা দেখানোর জন্যই। */
-      html:not(.anim-ready) *:not(.restore-loading):not(.restore-loading path),
-      html.anim-paused *:not(.restore-loading):not(.restore-loading path) {
+      html:not(.anim-ready) *:not(.restore-loading):not(.restore-loading path):not(.ptr-spinner),
+      html.anim-paused *:not(.restore-loading):not(.restore-loading path):not(.ptr-spinner) {
         animation-play-state: paused !important;
       }
       .restore-overlay.done { opacity: 0; pointer-events: none; }
@@ -992,7 +992,7 @@
       .restore-box {
         background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
         box-shadow: var(--shadow-md); padding: 28px 24px; text-align: center;
-        width: 100%; max-width: 340px;
+        width: 100%; max-width: 340px; overflow: hidden;
       }
       /* v117: রিস্টোর কার্ডের রিং-স্পিনারের বদলে হাতে-লেখা
          "loading" অ্যানিমেশন (LottieFiles-এর loading-QJNvzl7ulB,
@@ -1001,44 +1001,48 @@
          JSON-এর পাথ ও trim টাইমিং হুবহু SVG/CSS-এ বসানো, তাই
          অফলাইনেই চলে, কোনো প্লেয়ার/CDN লাগে না। বাক্সের মাপ
          নির্দিষ্ট (aspect-ratio), লেআউট নড়ে না। */
+      /* v126: সুতোটা বাক্সের বাম ধার থেকে ঢুকে "loading" লিখে
+         ডান ধারে গিয়ে শেষ হয় — SVG বাক্সের পুরো প্রস্থ জুড়ে
+         (প্যাডিং পেরিয়ে ধার পর্যন্ত), পাথের শুরু/শেষ viewBox-এর
+         দুই ধারে। এক চক্র ১.৬ সেকেন্ড (v133: আর একটু ফাস্ট):
+         আঁকা (০–৮৬%), পুরো লেখা
+         ধরে রাখা (৮৬–৯৭%), হালকা মিলিয়ে যাওয়া (৯৭–১০০%)।
+         মূল পেজ আসে শুধু চক্র শেষে (boot gate, নিচে)। */
       .restore-loading {
-        display: block; width: min(168px, 72vw); height: auto;
-        aspect-ratio: 705 / 420; margin: 0 auto 8px;
+        display: block; width: calc(100% + 48px); max-width: none; height: auto;
+        aspect-ratio: 1120 / 420; margin: 0 -24px 8px;
       }
       .restore-loading path {
         fill: none; stroke: url(#restoreLoadingGrad); stroke-width: 11;
         stroke-linecap: round; stroke-linejoin: round;
-        stroke-dasharray: 100 0; stroke-dashoffset: 0;
-        animation: restore-loading-draw 2s linear infinite;
+        stroke-dasharray: 0 100; stroke-dashoffset: 0;
+      }
+      .restore-overlay.run .restore-loading path {
+        animation: restore-loading-draw 1.6s cubic-bezier(.45,0,.35,1) infinite;
       }
       @keyframes restore-loading-draw {
-        0% { stroke-dasharray: 0.00 100.00; stroke-dashoffset: -0.00; }
-        5% { stroke-dasharray: 20.68 79.32; stroke-dashoffset: -2.02; }
-        10% { stroke-dasharray: 34.75 65.25; stroke-dashoffset: -3.95; }
-        15% { stroke-dasharray: 36.57 63.43; stroke-dashoffset: -5.77; }
-        20% { stroke-dasharray: 50.93 49.07; stroke-dashoffset: -7.42; }
-        25% { stroke-dasharray: 72.23 27.77; stroke-dashoffset: -8.82; }
-        30% { stroke-dasharray: 73.09 26.91; stroke-dashoffset: -9.84; }
-        35% { stroke-dasharray: 74.45 25.55; stroke-dashoffset: -10.28; }
-        40% { stroke-dasharray: 76.09 23.91; stroke-dashoffset: -10.32; }
-        45% { stroke-dasharray: 77.18 22.82; stroke-dashoffset: -10.76; }
-        50% { stroke-dasharray: 77.45 22.55; stroke-dashoffset: -11.78; }
-        55% { stroke-dasharray: 76.96 23.04; stroke-dashoffset: -13.18; }
-        60% { stroke-dasharray: 75.68 24.32; stroke-dashoffset: -14.83; }
-        65% { stroke-dasharray: 73.91 26.09; stroke-dashoffset: -16.65; }
-        70% { stroke-dasharray: 72.45 27.55; stroke-dashoffset: -18.58; }
-        75% { stroke-dasharray: 71.41 28.59; stroke-dashoffset: -20.60; }
-        80% { stroke-dasharray: 49.82 50.18; stroke-dashoffset: -43.53; }
-        85% { stroke-dasharray: 35.84 64.16; stroke-dashoffset: -59.07; }
-        90% { stroke-dasharray: 33.52 66.48; stroke-dashoffset: -63.09; }
-        95% { stroke-dasharray: 17.84 82.16; stroke-dashoffset: -80.59; }
-        100% { stroke-dasharray: 0.00 100.00; stroke-dashoffset: -100.00; }
+        0% { stroke-dasharray: 0 100; opacity: 1; }
+        86% { stroke-dasharray: 100 0; opacity: 1; }
+        97% { stroke-dasharray: 100 0; opacity: 1; }
+        100% { stroke-dasharray: 100 0; opacity: 0; }
       }
-      .restore-title { font-size: 18px; font-weight: 700; margin: 0; }
-      .restore-sub { font-size: 14.5px; color: var(--ink-2); margin: 6px 0 0; }
+      /* v127: দুই লেখাই বাক্সের ঠিক মাঝখানে — নিজের প্রস্থে
+         fit-content + margin auto, তাই ellipsis/প্যাডিংয়ে কেন্দ্র সরে না */
+      .restore-title, .restore-sub {
+        display: block; width: fit-content; max-width: 100%;
+        margin-left: auto; margin-right: auto; padding: 0;
+        text-align: center; text-indent: 0; letter-spacing: normal;
+      }
+      .restore-title { font-size: 18px; font-weight: 700; margin-top: 0; margin-bottom: 0; }
+      /* v128: লোডিং লেখায় খরচপত্র শব্দটা অ্যাপের টাইটেলের ফন্টে (Atma 600) */
+      .restore-title .restore-brand {
+        font-family: "Atma", "Noto Sans Bengali", "Hind Siliguri", sans-serif;
+        font-weight: 600; font-size: 1.22em; line-height: 1;
+      }
+      .restore-sub { font-size: 12px; color: var(--ink-2); margin-top: 6px; margin-bottom: 0; }
       @media (prefers-reduced-motion: reduce) {
         .sync-spinner { animation: none; }
-        .restore-loading path { animation: none; }
+        .restore-overlay.run .restore-loading path { animation: none; stroke-dasharray: 100 0; }
         #entryFormPanel.editing-flash { animation: none; box-shadow: var(--shadow-sm), 0 0 0 3px var(--primary); }
         .synced .ico-sync svg path, .syncfail .ico-sync svg path { animation: none; stroke-dashoffset: 0; }
       }
@@ -1327,7 +1331,7 @@
       .dd-panel.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
       @media (prefers-reduced-motion: reduce) {
         /* v124: আইকন লুপ ছাড়া বাকি সব অ্যানিমেশন বন্ধ */
-        *:not(svg):not(svg *):not(.s-ico):not(.ico-today-dot):not(.ico-week-l1):not(.ico-week-l2):not(.ico-month-dot):not(.ico-avg-arrow):not(.lbl-ico):not(.c-ico):not(.l-ico svg):not(.x-ico svg):not(.e-ico svg):not(.e-cat-ico svg):not(.icon-btn svg):not(.lend-tile-x svg):not(.search-wrap > svg):not(.daily-btn svg):not(.daily-back-btn svg):not(#pdfBtn svg):not(.btn svg):not(.modal-close svg):not(.voice-pop-close svg):not(.ico-mic svg):not(#monthPrevBtn svg):not(#monthNextBtn svg):not(#calPrev svg):not(#calNext svg):not(#calTimeBtn svg):not(.panel h2 > svg):not(.voice-pop-title > svg) { animation: none !important; }
+        *:not(svg):not(svg *):not(.s-ico):not(.ico-today-dot):not(.ico-week-l1):not(.ico-week-l2):not(.ico-month-dot):not(.ico-avg-arrow):not(.lbl-ico):not(.c-ico):not(.l-ico svg):not(.x-ico svg):not(.e-ico svg):not(.e-cat-ico svg):not(.icon-btn svg):not(.lend-tile-x svg):not(.search-wrap > svg):not(.daily-btn svg):not(.daily-back-btn svg):not(#pdfBtn svg):not(.btn svg):not(.modal-close svg):not(.voice-pop-close svg):not(.ico-mic svg):not(#monthPrevBtn svg):not(#monthNextBtn svg):not(#calPrev svg):not(#calNext svg):not(#calTimeBtn svg):not(.panel h2 > svg):not(.voice-pop-title > svg):not(.ptr-spinner) { animation: none !important; }
         .dd-panel { transition: none; }
       }
 
@@ -2063,7 +2067,7 @@
          এতে বদলায় না, শুধু পেজের প্রান্তের আচরণ)। */
       html, body { overscroll-behavior-y: contain; }
       .ptr {
-        position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%;
+        position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 50%;
         z-index: 200; pointer-events: none; opacity: 0;
         transform: translate(-50%, -56px);
         -webkit-tap-highlight-color: transparent;
@@ -2077,16 +2081,22 @@
       }
       .ptr-icon { display: block; width: 18px; height: 18px; color: var(--primary); transition: transform .18s ease; }
       .ptr.ready .ptr-icon { transform: rotate(180deg); }
+      /* v131: স্পিনারটা স্পষ্ট দেখা যাবে — বড় রিং, ওপর+ডান
+         আর্ক প্রাইমারি সবুজে; reduced-motion-এও ঘুরবে (আইকন
+         লুপের মতোই, এটা অবস্থা বোঝানোর অ্যানিমেশন) */
+      /* v132: 22px মোটা উজ্জ্বল আর্ক — দুই থিমেই পিলের গায়ে
+         স্পষ্ট; ঘূর্ণন JS-এর WAAPI দিয়েও চালু হয় (নিচে) */
       .ptr-spinner {
-        display: none; width: 16px; height: 16px; border-radius: 50%;
-        border: 2.5px solid var(--primary-container); border-top-color: var(--primary);
-        animation: sync-spin .7s linear infinite;
+        display: none; flex: none; width: 22px; height: 22px; border-radius: 50%;
+        border: 3.5px solid color-mix(in srgb, var(--primary) 22%, transparent);
+        border-top-color: var(--primary-strong); border-right-color: var(--primary-strong);
+        animation: sync-spin .7s linear infinite; will-change: transform;
       }
       .ptr.refreshing .ptr-icon { display: none; }
       .ptr.refreshing .ptr-spinner { display: block; }
       @media (prefers-reduced-motion: reduce) {
         .ptr-icon { transition: none; }
-        .ptr-spinner { animation: none; }
+        /* .ptr-spinner ইচ্ছা করে বাদ: রিফ্রেশের অবস্থা বোঝাতে ঘুরতেই হবে */
       }
 </style>
   </head>
@@ -2254,7 +2264,7 @@
             <div class="history-tools">
               <div class="search-wrap">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
-                <input id="searchInput" type="search" placeholder="বিবরণ বা ক্যাটাগরি খুঁজুন…" autocomplete="off" />
+                <input id="searchInput" type="search" placeholder="বিবরণ বা ক্যাটাগরি খুঁজুন" autocomplete="off" />
               </div>
               <div class="period-dd">
                 <select id="periodFilter" aria-label="সময় অনুযায়ী ছাঁকনি">
@@ -2557,28 +2567,64 @@
     <div id="toast" role="status"></div>
 
     <!-- খোলার সময় রিস্টোর পর্দা: সার্ভারের ব্যাকআপ সবার আগে রিস্টোর হয়, তারপর অ্যাপ -->
-    <div id="restoreOverlay" class="restore-overlay" hidden>
+    <div id="restoreOverlay" class="restore-overlay">
       <div class="restore-box">
-        <svg class="restore-loading" viewBox="-345 -185 705 420" aria-hidden="true" focusable="false"><defs><linearGradient id="restoreLoadingGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--primary)"/><stop offset=".5" style="stop-color:var(--income)"/><stop offset="1" style="stop-color:var(--primary-strong)"/></linearGradient></defs><path pathLength="100" d="M-1322.7 78C-1322.7 78 -448 83 -437.3 80C-388.5 66.3 -329.3 43 -306 3C-282.7 -37 -252 -163 -283.3 -163C-320.7 -163 -329.3 60.2 -280.7 61C-249.3 61.5 -240.7 -1.5 -222.2 -1.5C-220.7 -1.5 -221.3 -2 -221.3 -2C-221.3 -2 -230.2 2.3 -230.2 1.5C-248.7 16 -246.3 61 -216.7 61C-174 61 -182 -8 -200.7 -8C-218 -8 -210.7 40.5 -177.3 40.5C-150 40.5 -143.3 -8 -119.3 -8C-100 -8 -97.3 0.5 -97.3 0.5C-97.3 0.5 -98.8 -7.9 -118.9 -7.9C-145.6 -7.9 -152.9 34.1 -148 46.5C-142.7 60 -127.2 67.6 -111.3 45C-104.7 35.5 -105.3 20 -105.3 20C-105.3 20 -104.6 36.8 -100 48C-90.7 71 -68.7 55 -61.3 43.5C-55.5 34.4 -37 -7.8 -17.7 -7.8C-17.7 -7.9 -15.5 -7.4 -15.5 -7.4C-15.5 -7.4 -18.9 -7.7 -18.9 -7.6C-21.4 -7.5 -50.2 3.5 -50.2 35C-50.2 50.5 -41.7 58.3 -34.3 58.3C-18 58.3 -9.2 34.6 -8.7 33.8C5.7 12.2 47.3 -144.5 14.7 -144.5C-15.3 -144.5 -15.3 0.5 1.3 33C4.9 39.9 12 57.8 23.3 57.8C37 57.8 62.8 36.2 62.8 -17.8C62.8 -34.6 51.3 64 77.7 64C108.3 64 128.3 -13.2 139.3 -13.2C150.3 -13.2 141 56.8 145.3 56.8C149.7 56.8 175 -5 193.7 -5C209 -5 189.7 61 211.3 61C254.3 61 239.7 -6.8 283.7 -6.8C294.7 -6.8 303 2.2 303 2.2C303 2.2 293 -6.8 283.7 -6.8C251 -6.8 233.2 48.8 264.3 58.8C269 60.2 293.7 53.2 293.7 17.2C293.7 3.2 292.7 147.4 292.7 184.5C292.7 212.5 267 251.9 253.3 215C246.7 197 260 138 282.7 111.5C300.1 91.1 338.5 23.1 342.3 13.9C344 10 1286.7 12 1286.7 12"/></svg>
-        <p class="restore-title">সার্ভার থেকে ব্যাকআপ আনা হচ্ছে…</p>
-        <p class="restore-sub">সর্বশেষ হিসাব রিস্টোর করে তারপর অ্যাপ খুলবে</p>
+        <svg class="restore-loading" viewBox="-541 -185 1120 420" aria-hidden="true" focusable="false"><defs><linearGradient id="restoreLoadingGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--primary)"/><stop offset=".5" style="stop-color:var(--income)"/><stop offset="1" style="stop-color:var(--primary-strong)"/></linearGradient></defs><path pathLength="100" d="M-541 78C-541 78 -448 83 -437.3 80C-388.5 66.3 -329.3 43 -306 3C-282.7 -37 -252 -163 -283.3 -163C-320.7 -163 -329.3 60.2 -280.7 61C-249.3 61.5 -240.7 -1.5 -222.2 -1.5C-220.7 -1.5 -221.3 -2 -221.3 -2C-221.3 -2 -230.2 2.3 -230.2 1.5C-248.7 16 -246.3 61 -216.7 61C-174 61 -182 -8 -200.7 -8C-218 -8 -210.7 40.5 -177.3 40.5C-150 40.5 -143.3 -8 -119.3 -8C-100 -8 -97.3 0.5 -97.3 0.5C-97.3 0.5 -98.8 -7.9 -118.9 -7.9C-145.6 -7.9 -152.9 34.1 -148 46.5C-142.7 60 -127.2 67.6 -111.3 45C-104.7 35.5 -105.3 20 -105.3 20C-105.3 20 -104.6 36.8 -100 48C-90.7 71 -68.7 55 -61.3 43.5C-55.5 34.4 -37 -7.8 -17.7 -7.8C-17.7 -7.9 -15.5 -7.4 -15.5 -7.4C-15.5 -7.4 -18.9 -7.7 -18.9 -7.6C-21.4 -7.5 -50.2 3.5 -50.2 35C-50.2 50.5 -41.7 58.3 -34.3 58.3C-18 58.3 -9.2 34.6 -8.7 33.8C5.7 12.2 47.3 -144.5 14.7 -144.5C-15.3 -144.5 -15.3 0.5 1.3 33C4.9 39.9 12 57.8 23.3 57.8C37 57.8 62.8 36.2 62.8 -17.8C62.8 -34.6 51.3 64 77.7 64C108.3 64 128.3 -13.2 139.3 -13.2C150.3 -13.2 141 56.8 145.3 56.8C149.7 56.8 175 -5 193.7 -5C209 -5 189.7 61 211.3 61C254.3 61 239.7 -6.8 283.7 -6.8C294.7 -6.8 303 2.2 303 2.2C303 2.2 293 -6.8 283.7 -6.8C251 -6.8 233.2 48.8 264.3 58.8C269 60.2 293.7 53.2 293.7 17.2C293.7 3.2 292.7 147.4 292.7 184.5C292.7 212.5 267 251.9 253.3 215C246.7 197 260 138 282.7 111.5C300.1 91.1 338.5 23.1 342.3 13.9C344 10 579 12 579 12"/></svg>
+        <p class="restore-title" id="restoreTitle">সার্ভার থেকে ব্যাকআপ আনা হচ্ছে</p>
+        <p class="restore-sub" id="restoreSub">সর্বশেষ হিসাব রিস্টোর করে তারপর অ্যাপ খুলবে</p>
       </div>
     </div>
 
     <script>
     'use strict';
-    /* v118 watchdog: রিস্টোর পর্দা যেকোনো অবস্থাতেই ৫ সেকেন্ডের
-       বেশি অ্যাপ আটকে রাখতে পারবে না — মূল কোডে কোথাও আটকে
-       গেলেও এই টাইমার পর্দা সরিয়ে স্থানীয় হিসাব দেখাবে। */
-    setTimeout(function () {
-      try {
-        var o = document.getElementById('restoreOverlay');
-        if (o && !o.hidden) {
+    /* v126 boot gate: অ্যাপ খুললেই লোডিং পর্দা; মূল পেজ আসবে
+       শুধু পুরো একটা অ্যানিমেশন চক্র শেষ হলে — পেজ/রিস্টোর যত
+       তাড়াতাড়িই তৈরি হোক না কেন। v133: চক্র ২.২ → ১.৬ সেকেন্ড
+       (আর একটু ফাস্ট)। রিস্টোর দেরি হলে চক্র ঘুরতে থাকে,
+       রিস্টোর শেষের পরের চক্র-শেষে পর্দা সরে (মাঝপথে কখনো
+       কাটে না)। রিস্টোর আটকে গেলে ২ চক্রে (৩.২ সেকেন্ড) জোর
+       করে তৈরি ধরা হয় — তখন চক্র-শেষেই পর্দা সরে, টানা
+       ব্যাকগ্রাউন্ডে শেষ হলে হিসাব মিলে যায়। Reduced-motion:
+       পুরো লেখা স্থির, ০.৬৫ সেকেন্ড পর তৈরি হলেই পর্দা সরে।
+       Watchdog ৫.৫ সেকেন্ডে যেকোনো অবস্থায় সরায়। */
+    (function () {
+      var CYCLE = 1600, CAP = 3150;
+      var o = document.getElementById('restoreOverlay');
+      var start = (window.performance && performance.now) ? performance.now() : Date.now();
+      var reduced = false;
+      try { reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+      var ready = false, revealed = false, revealTimer = null;
+      function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+      function reveal() {
+        if (revealed) return;
+        revealed = true;
+        try {
           o.classList.add('done');
           setTimeout(function () { o.hidden = true; }, 380);
+        } catch (e) { try { o.hidden = true; } catch (e2) {} }
+      }
+      function schedule() {
+        if (!ready || revealed) return;
+        var elapsed = now() - start;
+        var target = reduced ? 650 : Math.max(CYCLE, Math.ceil(elapsed / CYCLE) * CYCLE);
+        if (revealTimer) clearTimeout(revealTimer);
+        revealTimer = setTimeout(reveal, Math.max(0, target - elapsed));
+      }
+      window.bootGateReady = function () { ready = true; schedule(); };
+      try {
+        var hasBackup = !!(localStorage.getItem('khorochpotro_gh_token') &&
+                           localStorage.getItem('khorochpotro_passphrase') && navigator.onLine);
+        if (!hasBackup) {
+          var t = document.getElementById('restoreTitle');
+          var sb = document.getElementById('restoreSub');
+          if (t) t.innerHTML = '<span class="restore-brand">খরচপত্র</span> খুলছে';
+          if (sb) sb.textContent = 'একটু অপেক্ষা করুন';
         }
       } catch (e) {}
-    }, 5000);
+      if (o) o.classList.add('run');
+      setTimeout(function () { ready = true; schedule(); }, CAP);
+      setTimeout(reveal, 5500);
+    })();
     /* v118: লুপ-অ্যানিমেশন প্রথম রাঙানোর পরে idle-তে শুরু;
        পেজ লুকালে থামে, ফিরলে আবার চলে। */
     (function () {
@@ -4363,7 +4409,7 @@
       if (!navigator.onLine) { setParserModelStatus('নেট সংযোগ নেই — আপডেট যাচাই করা যাচ্ছে না। বর্তমান মডেল v' + String(parserModel.version) + '-ই চলছে'); return; }
       parserModelChecking = true;
       if (els.parserModelBtn) els.parserModelBtn.disabled = true;
-      setParserModelStatus('যাচাই করা হচ্ছে…');
+      setParserModelStatus('যাচাই করা হচ্ছে');
       fetchRemoteModel().then(function (m) {
         if (!validateParserModel(m)) {
           setParserModelStatus('গিটহাবের মডেল ফাইলটা ঠিকঠাক পড়া যায়নি — বর্তমান মডেল v' + String(parserModel.version) + '-ই চলছে');
@@ -6271,7 +6317,7 @@
       isListening = on;
       els.micBtn.classList.toggle('listening', on);
       els.fabBtn.classList.toggle('listening', on);
-      els.voiceStatus.textContent = on ? 'শুনছি… বলুন' : defaultVoiceStatus();
+      els.voiceStatus.textContent = on ? 'শুনছি, বলুন' : defaultVoiceStatus();
       if (on) { els.voiceLive.classList.add('show'); els.voiceLiveText.textContent = ''; els.voiceDetected.className = 'voice-detected'; }
       else { els.voiceLive.classList.remove('show'); }
       /* শোনা চলাকালে "মাইক একবার চালু করে নিন" বোতামটা লুকিয়ে রাখা
@@ -8365,7 +8411,7 @@
     }
     function refreshSyncChip() {
       if (Date.now() < syncChipHoldUntil) return;
-      if (syncBusy) { if (syncFaceMode !== 'busy') showSyncChip('busy', 'সিঙ্ক হচ্ছে…', 0); return; }
+      if (syncBusy) { if (syncFaceMode !== 'busy') showSyncChip('busy', 'সিঙ্ক হচ্ছে', 0); return; }
       // ফল দেখানো শেষ (বা দেখানোর কিছু নেই) — মাইক ফিরিয়ে আনা
       if (syncFaceMode) { syncFaceMode = ''; setSyncFace('', ''); }
     }
@@ -8390,7 +8436,7 @@
       } else if (!cryptoOk) {
         msg = 'এনক্রিপশন চলছে না — অনলাইন লিংক থেকে খুলুন';
       } else if (syncBusy) {
-        msg = 'সিঙ্ক হচ্ছে…';
+        msg = 'সিঙ্ক হচ্ছে';
       } else if (syncMeta.pendingSync) {
         msg = navigator.onLine ? 'সিঙ্ক বাকি আছে' : 'নেট বন্ধ — নেট এলেই সিঙ্ক হবে';
       } else if (syncMeta.lastSyncAt) {
@@ -8412,7 +8458,7 @@
       var connected = !!(ghToken && ghPassphrase && cryptoOk);
       icon.classList.toggle('connected', connected && !syncBusy);
       icon.classList.toggle('syncing', connected && syncBusy);
-      icon.setAttribute('aria-label', !connected ? 'গিটহাব সংযোগ নেই' : (syncBusy ? 'সিঙ্ক হচ্ছে…' : 'গিটহাবে যুক্ত'));
+      icon.setAttribute('aria-label', !connected ? 'গিটহাব সংযোগ নেই' : (syncBusy ? 'সিঙ্ক হচ্ছে' : 'গিটহাবে যুক্ত'));
     }
 
     // প্রতিটি বদলের (যোগ/সম্পাদনা/মোছা/বাজেট/আমদানি) পর ডাকা হয়
@@ -8426,7 +8472,7 @@
       // বদল হলেই মাইক বোতামে চক্র ঘুরতে থাকে — সিঙ্ক শেষ হলে attemptPush
       // সেটাকে টিক বা লাল ক্রসে বদলে দেয়, ৫ সেকেন্ড পর আবার মাইক
       if (syncReady()) {
-        if (navigator.onLine) showSyncChip('busy', 'সিঙ্ক হচ্ছে…', 0);
+        if (navigator.onLine) showSyncChip('busy', 'সিঙ্ক হচ্ছে', 0);
         else showSyncChip('wait', 'নেট নেই — নেট এলেই সিঙ্ক হবে', 5000);
       }
     }
@@ -8788,7 +8834,7 @@
       if (!syncReady() || !syncMeta.pendingSync || !navigator.onLine) { renderSyncStatus(); return; }
       syncBusy = true;
       renderSyncStatus();
-      showSyncChip('busy', 'সিঙ্ক হচ্ছে…', 0);
+      showSyncChip('busy', 'সিঙ্ক হচ্ছে', 0);
       ghFetchBackup().then(function (remote) {
         if (remote && remote.locked) {
           // পাসফ্রেজ না মেলা ব্যাকআপের উপর লেখা হয় না — সেটাই একমাত্র কপি হতে পারে
@@ -9065,41 +9111,20 @@
        পর্দা সরে যায় আর স্থানীয় হিসাব দিয়েই অ্যাপ চলে; টানা
        ব্যাকগ্রাউন্ডে শেষ হলে হিসাব তখনই মিলে যায়। */
     function bootRestore() {
-      if (!ghToken || !ghPassphrase || !cryptoOk || !navigator.onLine) { pullLatestOnLoad(); return; }
-      var settled = false, shown = false, showTimer = null, hardTimer = null;
-      function finish(outcome) {
-        if (settled) return;
-        settled = true;
-        if (showTimer) clearTimeout(showTimer);
-        if (hardTimer) clearTimeout(hardTimer);
-        try {
-          if (shown) {
-            els.restoreOverlay.classList.add('done');
-            setTimeout(function () { els.restoreOverlay.hidden = true; }, 380);
-          } else {
-            els.restoreOverlay.hidden = true;
-          }
-        } catch (e) {
-          try { els.restoreOverlay.hidden = true; } catch (e2) {}
-        }
-        if (outcome === 'failed') showSyncChip('error', 'সার্ভার থেকে ব্যাকআপ আনা যায়নি — এই ডিভাইসের হিসাব দেখানো হচ্ছে', 5000);
+      // v126: পর্দা সরানোর সিদ্ধান্ত boot gate-এর (চক্র শেষে);
+      // এখানে শুধু রিস্টোর তৈরি কিনা জানানো হয়।
+      if (!ghToken || !ghPassphrase || !cryptoOk || !navigator.onLine) {
+        pullLatestOnLoad();
+        if (window.bootGateReady) bootGateReady();
+        return;
       }
       try {
-        // v118: পর্দা সঙ্গে সঙ্গে ওঠে না — রিস্টোর ৬০০ms-এর মধ্যে
-        // শেষ হলে অ্যাপ সরাসরি খোলে, লোডিং পর্দা দেখাই যায় না।
-        // দেরি হলেই পর্দা ওঠে, আর যাই হোক সাড়ে ৩ সেকেন্ডে সরে
-        // যায় (আগে ছিল সঙ্গে সঙ্গে + ৬ সেকেন্ড, তাই ধীর নেটে/
-        // প্রিভিউতে অ্যাপ লোডিংয়েই আটকে আছে মনে হতো)। টানা
-        // ব্যাকগ্রাউন্ডে শেষ হলে হিসাব তখনই মিলে যায়।
-        showTimer = setTimeout(function () {
-          if (settled) return;
-          shown = true;
-          els.restoreOverlay.hidden = false;
-        }, 600);
-        hardTimer = setTimeout(function () { finish('timeout'); }, 3500);
-        pullLatestOnLoad(finish);
+        pullLatestOnLoad(function (outcome) {
+          if (window.bootGateReady) bootGateReady();
+          if (outcome === 'failed') showSyncChip('error', 'সার্ভার থেকে ব্যাকআপ আনা যায়নি — এই ডিভাইসের হিসাব দেখানো হচ্ছে', 5000);
+        });
       } catch (e) {
-        finish('failed');
+        if (window.bootGateReady) bootGateReady();
       }
     }
 
@@ -9159,13 +9184,31 @@
         el.classList.add('refreshing');
         el.classList.remove('ready');
         var label = document.getElementById('pullRefreshLabel');
-        if (label) label.textContent = 'রিফ্রেশ হচ্ছে…';
+        if (label) label.textContent = 'রিফ্রেশ হচ্ছে';
+        // v132: WAAPI দিয়ে ঘূর্ণন — CSS গেট/reduced-motion যাই
+        // থাকুক, স্পিনার ঘুরবেই। v134: ছাড়ার সঙ্গে সঙ্গে শুরু,
+        // Infinity — রিলোড পর্যন্ত টানা ঘোরে, কখনো স্থির নয়
+        var sp = el.querySelector('.ptr-spinner');
+        if (sp && sp.animate) {
+          try {
+            sp.animate(
+              [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }],
+              { duration: 700, iterations: Infinity, easing: 'linear' });
+          } catch (e) {}
+        }
       }
       ptrPaint(PTR_THRESHOLD + 6, true);
       try { saveLocal(); } catch (e) {}
       var done = false;
+      var ptrT0 = Date.now();
       function reloadNow() {
-        if (done) return; done = true;
+        if (done) return;
+        // v134: ৯০০ms বাধ্যতামূলক নয় (Shabbir) — শুধু ৪০০ms
+        // ন্যূনতম, যাতে আর্কের নড়াচড়া চোখে পড়ে; তারপর fetch
+        // শেষ হলেই রিলোড, ঘূর্ণন ততক্ষণ টানা চলতে থাকে
+        var wait = 400 - (Date.now() - ptrT0);
+        if (wait > 0) { setTimeout(reloadNow, wait); return; }
+        done = true;
         window.location.reload();
       }
       if ((location.protocol === 'http:' || location.protocol === 'https:') && window.fetch) {
