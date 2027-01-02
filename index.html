@@ -7162,15 +7162,19 @@
     // createdAt = বাছা তারিখ + বাছা সময় (Date.now() নয়)। ফর্ম খোলা
     // থাকতে সময় বদলায় না; নতুন এন্ট্রির জন্য আবার বর্তমান সময়ে ফেরে।
     var formTime = null;
+    // v136: ব্যবহারকারী নিজে সময় বাছলে (হুইল/সম্পাদনা) true —
+    // তখন ক্যালেন্ডার আবার খুললেও সেই সময়ই থাকে; নইলে প্রতিবার
+    // খোলায় বর্তমান সময় বসে (পুরনো সময় আটকে থাকে না)।
+    var formTimeCustom = false;
     var calMode = 'date';      // 'date' = ক্যালেন্ডার, 'time' = হুইল পিকার
     var calWithTime = false;   // শুধু ম্যানুয়াল এন্ট্রির তারিখের ঘরেই সময় পিকার থাকে
     function ensureFormTime() {
       if (!formTime) { var n = new Date(); formTime = { h: n.getHours(), m: n.getMinutes() }; }
       return formTime;
     }
-    function resetFormTime() { var n = new Date(); formTime = { h: n.getHours(), m: n.getMinutes() }; }
+    function resetFormTime() { var n = new Date(); formTime = { h: n.getHours(), m: n.getMinutes() }; formTimeCustom = false; }
     function setFormTimeFromDate(d) {
-      if (d && isFinite(d.getTime())) formTime = { h: d.getHours(), m: d.getMinutes() };
+      if (d && isFinite(d.getTime())) { formTime = { h: d.getHours(), m: d.getMinutes() }; formTimeCustom = true; }
       else resetFormTime();
     }
     function formTimeMs(iso) {
@@ -7234,7 +7238,7 @@
       bd.addEventListener('click', function (ev) { if (ev.target === bd) closeCalendar(); });
       bd.querySelector('#calPrev').addEventListener('click', function () { shiftCalMonth(-1); });
       bd.querySelector('#calNext').addEventListener('click', function () { shiftCalMonth(1); });
-      bd.querySelector('#calTodayBtn').addEventListener('click', function () { pickCalDate(todayStr()); });
+      bd.querySelector('#calTodayBtn').addEventListener('click', function () { pickCalToday(); });
       bd.querySelector('#calCancelBtn').addEventListener('click', function () { closeCalendar(); });
       // v117: সম্পন্ন — বাছা তারিখ+সময় হুবহু রেখে শুধু বন্ধ করে
       // (কোনো রিসেট নয়; "আজ" আগের মতোই আজে ফেরে)।
@@ -7273,7 +7277,8 @@
       calTarget = input;
       calWithTime = !!(input && input._withTime);
       calMode = 'date';
-      if (calWithTime) ensureFormTime();
+      // v136: নিজে বাছা সময় না থাকলে খোলার মুহূর্তের বর্তমান সময়
+      if (calWithTime) { if (formTimeCustom) ensureFormTime(); else resetFormTime(); }
       calSelected = validDateStr(input.value) ? input.value : todayStr();
       calView = parseDateLocal(calSelected);
       calView.setDate(1);
@@ -7303,9 +7308,26 @@
         try { calTarget.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
         // v116: আগের তারিখ বাছলে পপআপ খোলা থাকে — তারিখটা বসে যায়,
         // তারপর সময় বাছুনে যাওয়া বা নিজে বন্ধ করা যায়। আজ/ভবিষ্যৎ
-        // তারিখে আগের মতোই বন্ধ হয় ("আজ" বাটনও অপরিবর্তিত)।
+        // তারিখের ঘরে চাপলে আগের মতোই বন্ধ হয়।
         if (iso < todayStr()) { renderCalendar(); return; }
       }
+      closeCalendar();
+    }
+    // v136: "আজ" বাটন — আজকের তারিখের সঙ্গে বর্তমান সময়ও বসে
+    // (আগে শুধু তারিখ বসত, সময় পুরনোটাই থেকে যেত)। ম্যানুয়াল
+    // ঘরে পপআপ খোলা থাকে যাতে শিরোনামে নতুন সময়টা দেখা যায়;
+    // সম্পন্ন চাপলে ওই তারিখ+সময়ই থাকে। ধার দেনায় সময় নেই,
+    // আগের মতো তারিখ বসে বন্ধ হয়।
+    function pickCalToday() {
+      if (!calTarget) { closeCalendar(); return; }
+      if (calWithTime) resetFormTime();
+      var iso = todayStr();
+      calTarget.value = iso;
+      calSelected = iso;
+      calView = parseDateLocal(iso);
+      calView.setDate(1);
+      try { calTarget.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+      if (calWithTime) { renderCalendar(); return; }
       closeCalendar();
     }
     function shiftCalMonth(delta) {
@@ -7419,6 +7441,7 @@
     }
     function wheelApply(key) {
       ensureFormTime();
+      formTimeCustom = true;
       var col = wheelCols[key], v = wheelValueAt(col, wheelIndex(col));
       if (key === 'h') formTime.h = (v % 12) + (formTime.h >= 12 ? 12 : 0);
       else if (key === 'm') formTime.m = v;
@@ -7456,6 +7479,7 @@
       if (Math.abs(col.el.scrollTop - top) < 1) wheelApply(key);
       else {
         ensureFormTime();
+        formTimeCustom = true;
         var v = wheelValueAt(col, idx);
         if (key === 'h') formTime.h = (v % 12) + (formTime.h >= 12 ? 12 : 0);
         else if (key === 'm') formTime.m = v;
